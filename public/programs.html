@@ -38,13 +38,15 @@
 
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
+<script src="../assets/js/models.js"></script>
 <script>
+  // Factory pattern: every program is built by createProgram() from models.js
   const programs = [
-    { name: "BS Computer Science", track: "Software Engineering Track", dept: "Computing", years: 4, desc: "Algorithms, software design, and full-stack development." },
-    { name: "BS Information Technology", track: "Network & Systems Track", dept: "Computing", years: 4, desc: "Infrastructure, systems administration, and IT support." },
-    { name: "BS Data Science", track: "Analytics Track", dept: "Computing", years: 4, desc: "Statistics, machine learning, and data-driven decision making." },
-    { name: "Diploma in Web Development", track: "Front-End & Back-End Track", dept: "Computing", years: 2, desc: "A fast-track program focused on building real websites and apps." },
-    { name: "BS Computer Engineering", track: "Embedded Systems Track", dept: "Engineering", years: 5, desc: "Hardware, embedded programming, and systems integration." }
+    createProgram({ name: "BS Computer Science", track: "Software Engineering Track", dept: "Computing", years: 4, desc: "Algorithms, software design, and full-stack development." }),
+    createProgram({ name: "BS Information Technology", track: "Network & Systems Track", dept: "Computing", years: 4, desc: "Infrastructure, systems administration, and IT support." }),
+    createProgram({ name: "BS Data Science", track: "Analytics Track", dept: "Computing", years: 4, desc: "Statistics, machine learning, and data-driven decision making." }),
+    createProgram({ name: "Diploma in Web Development", track: "Front-End & Back-End Track", dept: "Computing", years: 2, desc: "A fast-track program focused on building real websites and apps." }),
+    createProgram({ name: "BS Computer Engineering", track: "Embedded Systems Track", dept: "Engineering", years: 5, desc: "Hardware, embedded programming, and systems integration." })
   ];
 
   const grid = document.getElementById('programGrid');
@@ -52,7 +54,7 @@
 
   function render(dept){
     grid.innerHTML = '';
-    const filtered = dept === 'all' ? programs : programs.filter(p => p.dept === dept);
+    const filtered = programs.filter(p => p.isInDept(dept));
     filtered.forEach(p => {
       const card = document.createElement('div');
       card.className = 'program-card';

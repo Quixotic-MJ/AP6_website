@@ -37,14 +37,16 @@
 
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
+<script src="../assets/js/models.js"></script>
 <script>
+  // Factory pattern: every faculty member is built by createFaculty() from models.js
   const faculty = [
-    { name: "Dr. Elena Cruz", role: "Dean, College of Computing", dept: "Computing", email: "elena.cruz@mark.edu" },
-    { name: "Prof. Marcus Reyes", role: "Software Engineering", dept: "Computing", email: "marcus.reyes@mark.edu" },
-    { name: "Dr. Priya Santos", role: "Data Science", dept: "Computing", email: "priya.santos@mark.edu" },
-    { name: "Prof. James Uy", role: "Computer Engineering", dept: "Engineering", email: "james.uy@mark.edu" },
-    { name: "Dr. Lena Fields", role: "Cybersecurity", dept: "Computing", email: "lena.fields@mark.edu" },
-    { name: "Prof. Noah Dizon", role: "Web Development", dept: "Computing", email: "noah.dizon@mark.edu" }
+    createFaculty("Dr. Elena Cruz", "Dean, College of Computing", "elena.cruz@mark.edu", "Computing"),
+    createFaculty("Prof. Marcus Reyes", "Software Engineering", "marcus.reyes@mark.edu", "Computing"),
+    createFaculty("Dr. Priya Santos", "Data Science", "priya.santos@mark.edu", "Computing"),
+    createFaculty("Prof. James Uy", "Computer Engineering", "james.uy@mark.edu", "Engineering"),
+    createFaculty("Dr. Lena Fields", "Cybersecurity", "lena.fields@mark.edu", "Computing"),
+    createFaculty("Prof. Noah Dizon", "Web Development", "noah.dizon@mark.edu", "Computing")
   ];
 
   const list = document.getElementById('facultyList');
@@ -52,12 +54,7 @@
   const count = document.getElementById('searchCount');
 
   function render(term){
-    const query = term.trim().toLowerCase();
-    const results = faculty.filter(f =>
-      f.name.toLowerCase().includes(query) ||
-      f.role.toLowerCase().includes(query) ||
-      f.dept.toLowerCase().includes(query)
-    );
+    const results = faculty.filter(f => f.matches(term));
 
     list.innerHTML = '';
     if (results.length === 0) {

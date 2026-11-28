@@ -41,6 +41,8 @@
       <li class="file-item"><a href="lessons.html#functions" class="file-link"><span class="file-dot"></span>functions</a></li>
       <li class="file-item"><a href="lessons.html#arrays" class="file-link"><span class="file-dot"></span>arrays</a></li>
       <li class="file-item"><a href="lessons.html#objects" class="file-link"><span class="file-dot"></span>objects</a></li>
+      <li class="file-item"><a href="lessons.html#factory" class="file-link"><span class="file-dot"></span>factory</a></li>
+      <li class="file-item"><a href="lessons.html#singleton" class="file-link"><span class="file-dot"></span>singleton</a></li>
     </ul>
     <div class="sidebar-label">practice &amp; info</div>
     <ul class="file-list">
@@ -72,6 +74,8 @@
       <button class="example-btn" data-example="functions">functions example</button>
       <button class="example-btn" data-example="arrays">arrays example</button>
       <button class="example-btn" data-example="objects">objects example</button>
+      <button class="example-btn" data-example="factory">factory example</button>
+      <button class="example-btn" data-example="singleton">singleton example</button>
     </div>
 
     <div class="pg-wrap">
@@ -146,7 +150,56 @@ console.log(lengths);`,
   }
 };
 
-console.log(course.describe());`
+console.log(course.describe());`,
+    factory: `// Factory: a function that builds and returns a new object
+function createStudent(name, course = "BSIT") {
+  return {
+    name,
+    course,
+    grades: [],
+    addGrade(grade) {
+      this.grades.push(grade);
+    },
+    average() {
+      const total = this.grades.reduce((sum, g) => sum + g, 0);
+      return total / this.grades.length;
+    }
+  };
+}
+
+const ana = createStudent("Ana");
+const ben = createStudent("Ben", "BSCS");
+
+ana.addGrade(90);
+ana.addGrade(85);
+console.log(ana.name, ana.course, ana.average());
+console.log(ben.name, ben.course);
+console.log("Same object?", ana === ben);`,
+    singleton: `// Singleton: only one instance ever exists
+const Settings = (function () {
+  let instance = null;
+
+  function createInstance() {
+    console.log("Creating settings (runs only once)");
+    return { theme: "dark", language: "en" };
+  }
+
+  return {
+    getInstance() {
+      if (instance === null) {
+        instance = createInstance();
+      }
+      return instance;
+    }
+  };
+})();
+
+const a = Settings.getInstance();
+const b = Settings.getInstance();
+
+console.log("Same object?", a === b);
+a.theme = "light";
+console.log("b.theme is now", b.theme);`
   };
 
   const codeInput = document.getElementById('codeInput');
@@ -188,15 +241,13 @@ console.log(course.describe());`
 
 <script src="../assets/js/modal.js"></script>
 <script src="../assets/js/tech-bg.js"></script>
+<script src="../assets/js/auth.js"></script>
 <script>
   function handleStudentLogout() {
     Modal.confirm(
       'Log out of Student Portal?',
       'Are you sure you want to log out? You will be redirected to the login page and will need to sign in again to access your student dashboard.',
-      () => {
-        localStorage.removeItem('markDemoStudent');
-        window.location.href = 'login.html';
-      },
+      () => Auth.getInstance().logoutStudent(),
       { confirmLabel: 'Log out', cancelLabel: 'Cancel', danger: true, kicker: 'confirm action' }
     );
   }

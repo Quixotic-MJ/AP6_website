@@ -84,7 +84,7 @@
         <a class="tutorial-card" href="lessons.html">
           <div class="t-file">lessons</div>
           <div class="t-title">JavaScript lessons</div>
-          <div class="t-desc">Variables, data types, functions, arrays, and objects.</div>
+          <div class="t-desc">Variables, data types, functions, arrays, objects, factories, and singletons.</div>
         </a>
         <a class="tutorial-card" href="playground.html">
           <div class="t-file">playground</div>
@@ -94,7 +94,7 @@
         <a class="tutorial-card" href="quiz.html">
           <div class="t-file">quiz</div>
           <div class="t-title">Practice quiz</div>
-          <div class="t-desc">8 questions to test what you've learned.</div>
+          <div class="t-desc">10 questions to test what you've learned.</div>
         </a>
       </div>
     </section>
@@ -120,12 +120,14 @@
   </main>
 </div>
 
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/models.js"></script>
 <script>
-  // ---- Session check (demo-only, not real auth) ----
-  const session = JSON.parse(localStorage.getItem('markDemoStudent') || 'null');
-  if (!session) {
-    window.location.href = 'login.html';
-  } else {
+  // ---- Session guard (redirects if wrong role or not logged in) ----
+  // Singleton pattern: Auth.getInstance() always returns the same auth object
+  const auth = Auth.getInstance();
+  const session = auth.guardStudent();
+  if (session) {
     document.getElementById('studentTag').textContent = session.name;
     document.getElementById('avatarInitial').textContent = session.name.charAt(0).toUpperCase();
     document.getElementById('welcomeHeading').textContent = 'Welcome back, ' + session.name;
@@ -135,10 +137,7 @@
     Modal.confirm(
       'Log out of Student Portal?',
       'Are you sure you want to log out? You will be redirected to the login page and will need to sign in again to access your student dashboard.',
-      () => {
-        localStorage.removeItem('markDemoStudent');
-        window.location.href = 'login.html';
-      },
+      () => auth.logoutStudent(),
       { confirmLabel: 'Log out', cancelLabel: 'Cancel', danger: true, kicker: 'confirm action' }
     );
   };
@@ -167,11 +166,11 @@
     btn.addEventListener('click', () => showView(btn.dataset.jump));
   });
 
-  // ---- Events (array of objects) ----
+  // ---- Events (array of objects built by the createEvent factory) ----
   const events = [
-    { title: "Hackathon Weekend", date: "Sep 20", cat: "Academic" },
-    { title: "Career Fair", date: "Nov 18", cat: "Academic" },
-    { title: "Foundation Day", date: "Nov 2", cat: "Holiday" }
+    createEvent("Hackathon Weekend", "Sep 20", "Academic"),
+    createEvent("Career Fair", "Nov 18", "Academic"),
+    createEvent("Foundation Day", "Nov 2", "Holiday")
   ];
 
   const eventList = document.getElementById('eventList');
@@ -181,7 +180,7 @@
     row.innerHTML = `
       <div>
         <div class="ev-title">${ev.title}</div>
-        <div class="ev-date">${ev.date} &middot; ${ev.cat}</div>
+        <div class="ev-date">${ev.label()}</div>
       </div>
       <button class="rsvp-btn" id="rsvp-${i}">I'm going</button>
     `;
@@ -196,12 +195,12 @@
     }
   });
 
-  // ---- Groups (array of objects, member count mutated on join) ----
+  // ---- Groups (built by the createGroup factory; join() updates the count) ----
   const groups = [
-    { name: "BSCS Study Group", program: "Computer Science", members: 24, joined: false },
-    { name: "Web Dev Circle", program: "Web Development", members: 15, joined: false },
-    { name: "Data Science Club", program: "Data Science", members: 19, joined: false },
-    { name: "Robotics & Embedded Group", program: "Computer Engineering", members: 12, joined: false }
+    createGroup("BSCS Study Group", "Computer Science", 24),
+    createGroup("Web Dev Circle", "Web Development", 15),
+    createGroup("Data Science Club", "Data Science", 19),
+    createGroup("Robotics & Embedded Group", "Computer Engineering", 12)
   ];
 
   const groupList = document.getElementById('groupList');
@@ -226,8 +225,7 @@
   groupList.addEventListener('click', function(e){
     if (e.target.classList.contains('join-btn') && !e.target.classList.contains('joined')) {
       const index = Number(e.target.dataset.index);
-      groups[index].members += 1;
-      groups[index].joined = true;
+      groups[index].join();
       renderGroups();
       updateDashStats();
     }

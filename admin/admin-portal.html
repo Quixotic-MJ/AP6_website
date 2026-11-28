@@ -103,12 +103,14 @@
   </main>
 </div>
 
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/models.js"></script>
 <script>
-  // ---- Session check (demo-only, not real auth) ----
-  const session = JSON.parse(localStorage.getItem('markDemoAdmin') || 'null');
-  if (!session) {
-    window.location.href = 'admin-login.html';
-  } else {
+  // ---- Session guard (redirects if wrong role or not logged in) ----
+  // Singleton pattern: Auth.getInstance() always returns the same auth object
+  const auth = Auth.getInstance();
+  const session = auth.guardAdmin();
+  if (session) {
     document.getElementById('staffTag').textContent = session.name;
     document.getElementById('avatarInitial').textContent = session.name.charAt(0).toUpperCase();
     document.getElementById('welcomeHeading').textContent = 'Welcome, ' + session.name;
@@ -118,10 +120,7 @@
     Modal.confirm(
       'Log out of Admin Portal?',
       'Are you sure you want to log out of the administration portal? You will need to sign in again to manage applications, events, and faculty.',
-      () => {
-        localStorage.removeItem('markDemoAdmin');
-        window.location.href = 'admin-login.html';
-      },
+      () => auth.logoutAdmin(),
       { confirmLabel: 'Log out', cancelLabel: 'Cancel', danger: true, kicker: 'confirm action' }
     );
   };
@@ -145,11 +144,12 @@
   });
 
   // ---- Applications (the "Enrolled?" decision from the storyboard) ----
+  // Factory pattern: each application is built by createApplication() from models.js
   const applications = [
-    { name: "Juana Dela Cruz", email: "juana.delacruz@example.com", program: "BS Computer Science", status: "pending" },
-    { name: "Miguel Santos", email: "miguel.santos@example.com", program: "BS Information Technology", status: "pending" },
-    { name: "Alyssa Reyes", email: "alyssa.reyes@example.com", program: "BS Data Science", status: "pending" },
-    { name: "Diego Cruz", email: "diego.cruz@example.com", program: "Diploma in Web Development", status: "pending" }
+    createApplication("Juana Dela Cruz", "juana.delacruz@example.com", "BS Computer Science"),
+    createApplication("Miguel Santos", "miguel.santos@example.com", "BS Information Technology"),
+    createApplication("Alyssa Reyes", "alyssa.reyes@example.com", "BS Data Science"),
+    createApplication("Diego Cruz", "diego.cruz@example.com", "Diploma in Web Development")
   ];
 
   const appList = document.getElementById('appList');
@@ -161,7 +161,7 @@
       row.className = 'app-row';
 
       let rightHtml;
-      if (app.status === 'pending') {
+      if (app.isPending()) {
         rightHtml = `
           <div class="app-actions">
             <button class="app-btn approve" data-index="${i}" data-action="enroll">Enroll</button>
@@ -188,7 +188,11 @@
     if (!e.target.classList.contains('app-btn')) return;
     const index = Number(e.target.dataset.index);
     const action = e.target.dataset.action;
-    applications[index].status = action === 'enroll' ? 'enrolled' : 'waitlisted';
+    if (action === 'enroll') {
+      applications[index].enroll();
+    } else {
+      applications[index].waitlist();
+    }
     renderApplications();
     updateStats();
   });
@@ -197,9 +201,9 @@
 
   // ---- Manage events ----
   const events = [
-    { title: "Freshmen Orientation", date: "Aug 15", cat: "Academic" },
-    { title: "Hackathon Weekend", date: "Sep 20", cat: "Academic" },
-    { title: "Career Fair", date: "Nov 18", cat: "Academic" }
+    createEvent("Freshmen Orientation", "Aug 15", "Academic"),
+    createEvent("Hackathon Weekend", "Sep 20", "Academic"),
+    createEvent("Career Fair", "Nov 18", "Academic")
   ];
 
   const eventManageList = document.getElementById('eventManageList');
@@ -212,7 +216,7 @@
       row.innerHTML = `
         <div>
           <div class="m-title">${ev.title}</div>
-          <div class="m-sub">${ev.date} &middot; ${ev.cat}</div>
+          <div class="m-sub">${ev.label()}</div>
         </div>
         <button class="remove-btn" data-index="${i}">Remove</button>
       `;
@@ -225,7 +229,7 @@
     const date = document.getElementById('evDate').value.trim();
     const cat = document.getElementById('evCat').value;
     if (title === '' || date === '') return;
-    events.push({ title, date, cat });
+    events.push(createEvent(title, date, cat));
     document.getElementById('evTitle').value = '';
     document.getElementById('evDate').value = '';
     renderEventManageList();
@@ -243,8 +247,8 @@
 
   // ---- Manage faculty ----
   const faculty = [
-    { name: "Dr. Elena Cruz", role: "Dean, College of Computing", email: "elena.cruz@markinstitute.edu" },
-    { name: "Prof. Marcus Reyes", role: "Software Engineering", email: "marcus.reyes@markinstitute.edu" }
+    createFaculty("Dr. Elena Cruz", "Dean, College of Computing", "elena.cruz@markinstitute.edu"),
+    createFaculty("Prof. Marcus Reyes", "Software Engineering", "marcus.reyes@markinstitute.edu")
   ];
 
   const facultyManageList = document.getElementById('facultyManageList');
@@ -270,7 +274,7 @@
     const role = document.getElementById('facRole').value.trim();
     const email = document.getElementById('facEmail').value.trim();
     if (name === '' || role === '') return;
-    faculty.push({ name, role, email });
+    faculty.push(createFaculty(name, role, email));
     document.getElementById('facName').value = '';
     document.getElementById('facRole').value = '';
     document.getElementById('facEmail').value = '';
@@ -291,7 +295,7 @@
   const statsRow = document.getElementById('statsRow');
 
   function updateStats(){
-    const pending = applications.filter(a => a.status === 'pending').length;
+    const pending = applications.filter(a => a.isPending()).length;
     const enrolled = applications.filter(a => a.status === 'enrolled').length;
     statsRow.innerHTML = `
       <div class="stat-card"><div class="num">${pending}</div><div class="label">pending apps</div></div>

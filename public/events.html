@@ -39,21 +39,23 @@
 
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
+<script src="../assets/js/models.js"></script>
 <script>
+  // Factory pattern: every event is built by createEvent() from models.js
   const events = [
-    { title: "Freshmen Orientation", date: "Aug 15", cat: "Academic" },
-    { title: "Hackathon Weekend", date: "Sep 20", cat: "Academic" },
-    { title: "Intramurals Basketball Finals", date: "Oct 5", cat: "Sports" },
-    { title: "Foundation Day", date: "Nov 2", cat: "Holiday" },
-    { title: "Career Fair", date: "Nov 18", cat: "Academic" },
-    { title: "Semestral Break", date: "Dec 20", cat: "Holiday" }
+    createEvent("Freshmen Orientation", "Aug 15", "Academic"),
+    createEvent("Hackathon Weekend", "Sep 20", "Academic"),
+    createEvent("Intramurals Basketball Finals", "Oct 5", "Sports"),
+    createEvent("Foundation Day", "Nov 2", "Holiday"),
+    createEvent("Career Fair", "Nov 18", "Academic"),
+    createEvent("Semestral Break", "Dec 20", "Holiday")
   ];
 
   const list = document.getElementById('eventList');
   const buttons = document.querySelectorAll('.filter-btn');
 
   function render(cat){
-    const filtered = cat === 'all' ? events : events.filter(e => e.cat === cat);
+    const filtered = events.filter(e => e.isInCategory(cat));
     list.innerHTML = '';
     filtered.forEach(e => {
       const row = document.createElement('div');

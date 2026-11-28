@@ -64,13 +64,15 @@
 
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
+<script src="../assets/js/models.js"></script>
 <script>
+  // Factory pattern: every program is built by createProgram() from models.js
   const programs = [
-    { name: "BS Computer Science", years: 4, perYear: 65000 },
-    { name: "BS Information Technology", years: 4, perYear: 60000 },
-    { name: "BS Data Science", years: 4, perYear: 68000 },
-    { name: "Diploma in Web Development", years: 2, perYear: 55000 },
-    { name: "BS Computer Engineering", years: 5, perYear: 72000 }
+    createProgram({ name: "BS Computer Science", years: 4, perYear: 65000 }),
+    createProgram({ name: "BS Information Technology", years: 4, perYear: 60000 }),
+    createProgram({ name: "BS Data Science", years: 4, perYear: 68000 }),
+    createProgram({ name: "Diploma in Web Development", years: 2, perYear: 55000 }),
+    createProgram({ name: "BS Computer Engineering", dept: "Engineering", years: 5, perYear: 72000 })
   ];
 
   const select = document.getElementById('fProgram');
@@ -83,7 +85,7 @@
 
   function calculateTuition(programIndex){
     const program = programs[programIndex];
-    const total = program.years * program.perYear;
+    const total = program.totalTuition();
     return { program, total };
   }
 

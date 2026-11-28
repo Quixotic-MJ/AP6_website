@@ -52,7 +52,13 @@
   <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project
   </footer>
 
+  <script src="../assets/js/auth.js"></script>
   <script>
+    // Guard: if already logged in as student, skip straight to portal
+    // Singleton pattern: Auth.getInstance() always returns the same auth object
+    const auth = Auth.getInstance();
+    auth.guardLogin('student');
+
     const form = document.getElementById('loginForm');
     const emailInput = document.getElementById('loginEmail');
     const passwordInput = document.getElementById('loginPassword');
@@ -79,15 +85,9 @@
 
       if (!valid) return;
 
-      // Demo-only "session" — a real backend would issue a token here instead.
-      const studentName = emailInput.value.split('@')[0];
-      localStorage.setItem('markDemoStudent', JSON.stringify({
-        name: studentName,
-        email: emailInput.value.trim(),
-        loggedInAt: new Date().toISOString()
-      }));
-
-      window.location.href = 'portal.html';
+      // auth.loginAsStudent handles everything:
+      // clears admin session, saves student session, redirects to portal
+      auth.loginAsStudent(emailInput.value.trim());
     });
   </script>
 

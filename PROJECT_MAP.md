@@ -50,6 +50,8 @@ AP6/
     │   ├── auth.css            # Shared Login Forms, Validation & Switch Cards
     │   └── pages.css           # Public Marketing Pages, Cards & Grids
     ├── js/
+    │   ├── auth.js             # Login & session management (Singleton pattern)
+    │   ├── models.js           # Data factories: createEvent, createProgram, createFaculty… (Factory pattern)
     │   ├── nav.js              # Centralized Navigation Bar (auto-paths across public, student, admin)
     │   ├── tech-bg.js          # Animated Particle Grid Canvas
     │   ├── modal.js            # Reusable Dialog Controller

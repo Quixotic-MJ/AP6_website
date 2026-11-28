@@ -62,7 +62,13 @@
   <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project
   </footer>
 
+  <script src="../assets/js/auth.js"></script>
   <script>
+    // Guard: if already logged in as admin, skip straight to portal
+    // Singleton pattern: Auth.getInstance() always returns the same auth object
+    const auth = Auth.getInstance();
+    auth.guardLogin('admin');
+
     const form = document.getElementById('adminLoginForm');
     const emailInput = document.getElementById('adminEmail');
     const passwordInput = document.getElementById('adminPassword');
@@ -89,14 +95,9 @@
 
       if (!valid) return;
 
-      const staffName = emailInput.value.split('@')[0];
-      localStorage.setItem('markDemoAdmin', JSON.stringify({
-        name: staffName,
-        email: emailInput.value.trim(),
-        loggedInAt: new Date().toISOString()
-      }));
-
-      window.location.href = 'admin-portal.html';
+      // auth.loginAsAdmin handles everything:
+      // clears student session, saves admin session, redirects to portal
+      auth.loginAsAdmin(emailInput.value.trim());
     });
   </script>
 

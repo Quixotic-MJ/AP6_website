@@ -41,6 +41,8 @@
       <li class="file-item" data-target="#functions"><span class="file-dot"></span>functions</li>
       <li class="file-item" data-target="#arrays"><span class="file-dot"></span>arrays</li>
       <li class="file-item" data-target="#objects"><span class="file-dot"></span>objects</li>
+      <li class="file-item" data-target="#factory"><span class="file-dot"></span>factory</li>
+      <li class="file-item" data-target="#singleton"><span class="file-dot"></span>singleton</li>
     </ul>
     <div class="sidebar-label">practice &amp; info</div>
     <ul class="file-list">
@@ -65,7 +67,7 @@
       <div>
         <p class="kicker">JavaScript Basic Course</p>
         <h1>Understand every line before you write it.</h1>
-        <p>A short, hands-on walkthrough of the five building blocks of JavaScript — variables, data types, functions, arrays, and objects — explained the way you'd actually read them in a script.</p>
+        <p>A short, hands-on walkthrough of the five building blocks of JavaScript — variables, data types, functions, arrays, and objects — plus two patterns built from them: factories and singletons. Explained the way you'd actually read them in a script.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#variables">Start with variables</a>
           <a class="btn btn-ghost" href="#objects">Jump to objects</a>
@@ -226,6 +228,88 @@ course.describe();
       </div>
     </section>
 
+    <!-- Factory -->
+    <section class="topic" id="factory">
+      <div class="topic-copy">
+        <div class="topic-head"><span class="file-dot"></span>factory</div>
+        <h2>Factory functions</h2>
+        <p>A factory function is a regular function that builds a new object and returns it. Instead of copying the same object literal again and again, you call the factory and get an object with the same shape every time.</p>
+        <ul>
+          <li><strong>Same shape</strong> — every object gets the same properties and methods</li>
+          <li><strong>Defaults</strong> — default parameters fill in anything you leave out</li>
+          <li><strong>No <em>new</em> or <em>class</em></strong> — it's just a function that returns an object</li>
+          <li><strong>A new object each call</strong> — changing one doesn't change the others</li>
+        </ul>
+        <p>This site builds every event, program, faculty member, application, and group with factories in <em>assets/js/models.js</em>.</p>
+      </div>
+      <div class="code-window">
+        <div class="code-titlebar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-filename">factory</span></div>
+        <pre class="code"><span class="c-fn">function</span> <span class="c-fn">createStudent</span>(name, course <span class="c-punc">=</span> <span class="c-str">"BSIT"</span>) {
+  <span class="c-key">return</span> {
+    name,
+    course,
+    grades<span class="c-punc">:</span> [],
+    <span class="c-fn">addGrade</span>(grade) {
+      <span class="c-key">this</span>.grades.<span class="c-fn">push</span>(grade);
+    },
+    <span class="c-fn">average</span>() {
+      <span class="c-key">const</span> total <span class="c-punc">=</span> <span class="c-key">this</span>.grades.<span class="c-fn">reduce</span>((sum, g) <span class="c-punc">=></span> sum <span class="c-punc">+</span> g, <span class="c-num">0</span>);
+      <span class="c-key">return</span> total <span class="c-punc">/</span> <span class="c-key">this</span>.grades.length;
+    }
+  };
+}
+
+<span class="c-key">const</span> ana <span class="c-punc">=</span> <span class="c-fn">createStudent</span>(<span class="c-str">"Ana"</span>);
+<span class="c-key">const</span> ben <span class="c-punc">=</span> <span class="c-fn">createStudent</span>(<span class="c-str">"Ben"</span>, <span class="c-str">"BSCS"</span>);
+
+ana.<span class="c-fn">addGrade</span>(<span class="c-num">90</span>);
+ana.<span class="c-fn">addGrade</span>(<span class="c-num">85</span>);
+ana.<span class="c-fn">average</span>();   <span class="c-com">// 87.5</span>
+ben.course;        <span class="c-com">// "BSCS" — a separate object</span></pre>
+      </div>
+    </section>
+
+    <!-- Singleton -->
+    <section class="topic" id="singleton">
+      <div class="topic-copy">
+        <div class="topic-head"><span class="file-dot"></span>singleton</div>
+        <h2>Singleton pattern</h2>
+        <p>A singleton is an object that can only ever have one instance. No matter how many times you ask for it, you get the same object back. Use it for things the whole app should share, like the logged-in session or a database connection.</p>
+        <ul>
+          <li><strong>Private instance</strong> — kept in a variable inside a closure (an IIFE), so nothing outside can replace it</li>
+          <li><strong>getInstance()</strong> — creates the object the first time, then returns that same one every time after</li>
+          <li><strong>Shared state</strong> — a change made through one reference is seen by every other reference</li>
+        </ul>
+        <p>This site's login system, <em>Auth</em> in <em>assets/js/auth.js</em>, is a singleton: every page calls <em>Auth.getInstance()</em>.</p>
+      </div>
+      <div class="code-window">
+        <div class="code-titlebar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="code-filename">singleton</span></div>
+        <pre class="code"><span class="c-key">const</span> Settings <span class="c-punc">=</span> (<span class="c-fn">function</span> () {
+  <span class="c-key">let</span> instance <span class="c-punc">=</span> <span class="c-key">null</span>;   <span class="c-com">// private</span>
+
+  <span class="c-fn">function</span> <span class="c-fn">createInstance</span>() {
+    <span class="c-key">return</span> { theme<span class="c-punc">:</span> <span class="c-str">"dark"</span>, language<span class="c-punc">:</span> <span class="c-str">"en"</span> };
+  }
+
+  <span class="c-key">return</span> {
+    <span class="c-fn">getInstance</span>() {
+      <span class="c-key">if</span> (instance <span class="c-punc">===</span> <span class="c-key">null</span>) {
+        instance <span class="c-punc">=</span> <span class="c-fn">createInstance</span>();
+      }
+      <span class="c-key">return</span> instance;
+    }
+  };
+})();
+
+<span class="c-key">const</span> a <span class="c-punc">=</span> Settings.<span class="c-fn">getInstance</span>();
+<span class="c-key">const</span> b <span class="c-punc">=</span> Settings.<span class="c-fn">getInstance</span>();
+
+a <span class="c-punc">===</span> b;          <span class="c-com">// true — the same object</span>
+a.theme <span class="c-punc">=</span> <span class="c-str">"light"</span>;
+b.theme;          <span class="c-com">// "light"</span></pre>
+      </div>
+    </section>
+
     <footer>
       <p>js-basics — a two-week introduction to scripting</p>
       <div style="display:flex;gap:12px;align-items:center;">
@@ -265,15 +349,13 @@ course.describe();
 </script>
 <script src="../assets/js/modal.js"></script>
 <script src="../assets/js/tech-bg.js"></script>
+<script src="../assets/js/auth.js"></script>
 <script>
   function handleStudentLogout() {
     Modal.confirm(
       'Log out of Student Portal?',
       'Are you sure you want to log out? You will be redirected to the login page and will need to sign in again to access your student dashboard.',
-      () => {
-        localStorage.removeItem('markDemoStudent');
-        window.location.href = 'login.html';
-      },
+      () => Auth.getInstance().logoutStudent(),
       { confirmLabel: 'Log out', cancelLabel: 'Cancel', danger: true, kicker: 'confirm action' }
     );
   }

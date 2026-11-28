@@ -41,6 +41,8 @@
       <li class="file-item"><a href="lessons.html#functions" class="file-link"><span class="file-dot"></span>functions</a></li>
       <li class="file-item"><a href="lessons.html#arrays" class="file-link"><span class="file-dot"></span>arrays</a></li>
       <li class="file-item"><a href="lessons.html#objects" class="file-link"><span class="file-dot"></span>objects</a></li>
+      <li class="file-item"><a href="lessons.html#factory" class="file-link"><span class="file-dot"></span>factory</a></li>
+      <li class="file-item"><a href="lessons.html#singleton" class="file-link"><span class="file-dot"></span>singleton</a></li>
     </ul>
     <div class="sidebar-label">practice &amp; info</div>
     <ul class="file-list">
@@ -63,8 +65,8 @@
     <section class="quiz-header">
       <p class="kicker">quiz</p>
       <h1 style="max-width:none;">Test what you know</h1>
-      <p class="pg-sub" style="color:var(--muted);max-width:60ch;margin:14px 0 0;font-size:15.5px;">Eight questions covering variables, data types, functions, arrays, and objects.</p>
-      <p class="quiz-score">Score: <strong id="scoreValue">0</strong>/8</p>
+      <p class="pg-sub" style="color:var(--muted);max-width:60ch;margin:14px 0 0;font-size:15.5px;">Ten questions covering variables, data types, functions, arrays, objects, factories, and singletons.</p>
+      <p class="quiz-score">Score: <strong id="scoreValue">0</strong>/<span id="scoreTotal">10</span></p>
     </section>
 
     <div class="quiz-list" id="quizList"></div>
@@ -134,6 +136,25 @@
       options: ["person->age", "person.age", "person::age", "person[age] (no quotes)"],
       correct: 1,
       explain: 'Dot notation (person.age) or bracket notation with a string (person["age"]) both work.'
+    },
+    {
+      file: "factory",
+      q: "What does a factory function do?",
+      options: [
+        "Builds and returns a new object every time it's called",
+        "Returns the same object every time it's called",
+        "Deletes an object from memory",
+        "Turns an object into a string"
+      ],
+      correct: 0,
+      explain: "A factory is a plain function that creates a fresh object with the same shape on every call — no class or new needed."
+    },
+    {
+      file: "singleton",
+      q: "With a singleton, what is Settings.getInstance() === Settings.getInstance()?",
+      options: ["true", "false", "undefined", "It throws an error"],
+      correct: 0,
+      explain: "A singleton only ever creates one instance, so getInstance() hands back the exact same object each time."
     }
   ];
 
@@ -141,6 +162,7 @@
   const list = document.getElementById('quizList');
   const scoreValue = document.getElementById('scoreValue');
   const restartBtn = document.getElementById('restartBtn');
+  document.getElementById('scoreTotal').textContent = questions.length;
 
   function render(){
     list.innerHTML = '';
@@ -213,15 +235,13 @@
 
 <script src="../assets/js/modal.js"></script>
 <script src="../assets/js/tech-bg.js"></script>
+<script src="../assets/js/auth.js"></script>
 <script>
   function handleStudentLogout() {
     Modal.confirm(
       'Log out of Student Portal?',
       'Are you sure you want to log out? You will be redirected to the login page and will need to sign in again to access your student dashboard.',
-      () => {
-        localStorage.removeItem('markDemoStudent');
-        window.location.href = 'login.html';
-      },
+      () => Auth.getInstance().logoutStudent(),
       { confirmLabel: 'Log out', cancelLabel: 'Cancel', danger: true, kicker: 'confirm action' }
     );
   }
