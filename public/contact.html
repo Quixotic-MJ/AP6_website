@@ -30,9 +30,21 @@
   <div class="contact-card">
     <p>Questions about admissions, programs, or this project itself? Send a message &mdash; submitting opens your email app with everything filled in.</p>
     <form id="contactForm">
-      <div class="field"><label>your name</label><input type="text" id="cName" placeholder="Your name" required></div>
-      <div class="field"><label>subject</label><input type="text" id="cSubject" value="Mark Institute of Technology — Inquiry" required></div>
-      <div class="field"><label>message</label><textarea id="cMessage" placeholder="Write your message..."></textarea></div>
+      <div class="field">
+        <label for="cName">your name</label>
+        <input type="text" id="cName" placeholder="Your name">
+        <p class="error-text" id="cNameError">Please enter your name.</p>
+      </div>
+      <div class="field">
+        <label for="cSubject">subject</label>
+        <input type="text" id="cSubject" value="Mark Institute of Technology — Inquiry">
+        <p class="error-text" id="cSubjectError">Please enter a subject.</p>
+      </div>
+      <div class="field">
+        <label for="cMessage">message</label>
+        <textarea id="cMessage" placeholder="Write your message..."></textarea>
+        <p class="error-text" id="cMessageError">Please write a message.</p>
+      </div>
       <button type="submit" class="send-btn">Send email &#9656;</button>
     </form>
   </div>
@@ -41,13 +53,36 @@
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
 <script>
+  // Placeholder inbox for this fictional school (replaced by Supabase in ticket S-09)
+  const CONTACT_EMAIL = 'info@markinstitute.edu';
+
+  // Each required field: its input and the error message shown when it's empty
+  const contactFields = [
+    { input: document.getElementById('cName'), error: document.getElementById('cNameError') },
+    { input: document.getElementById('cSubject'), error: document.getElementById('cSubjectError') },
+    { input: document.getElementById('cMessage'), error: document.getElementById('cMessageError') }
+  ];
+
+  // Shows or hides each field's error; returns true only if every field is filled in
+  function validateContactForm(){
+    let valid = true;
+    contactFields.forEach(field => {
+      const isEmpty = field.input.value.trim() === '';
+      field.error.classList.toggle('show', isEmpty);
+      if (isEmpty) valid = false;
+    });
+    return valid;
+  }
+
   document.getElementById('contactForm').addEventListener('submit', function(e){
     e.preventDefault();
-    const name = document.getElementById('cName').value;
-    const subject = document.getElementById('cSubject').value;
-    const message = document.getElementById('cMessage').value;
+    if (!validateContactForm()) return;
+
+    const name = document.getElementById('cName').value.trim();
+    const subject = document.getElementById('cSubject').value.trim();
+    const message = document.getElementById('cMessage').value.trim();
     const body = 'From: ' + name + '\n\n' + message;
-    const mailto = 'mailto:arve.baes@ctu.edu.ph?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    const mailto = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
     window.location.href = mailto;
   });
 </script>

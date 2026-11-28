@@ -38,6 +38,7 @@
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
 <script src="../assets/js/models.js"></script>
+<script src="../assets/js/utils.js"></script>
 <script>
   // Factory pattern: every faculty member is built by createFaculty() from models.js
   const faculty = [
@@ -65,10 +66,10 @@
         card.className = 'faculty-card';
         card.innerHTML = `
           <div>
-            <div class="f-name">${f.name}</div>
-            <div class="f-dept">${f.role}</div>
+            <div class="f-name">${escapeHtml(f.name)}</div>
+            <div class="f-dept">${escapeHtml(f.role)}</div>
           </div>
-          <div class="f-email">${f.email}</div>
+          <div class="f-email">${escapeHtml(f.email)}</div>
         `;
         list.appendChild(card);
       });

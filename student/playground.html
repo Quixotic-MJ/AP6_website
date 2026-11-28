@@ -8,6 +8,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/style.css">
+<script src="../assets/js/auth.js"></script>
+<script>
+  // Only logged-in students may see this page — everyone else is redirected
+  Auth.getInstance().guardStudent();
+</script>
 </head>
 <body>
 
@@ -239,22 +244,12 @@ console.log("b.theme is now", b.theme);`
   });
 </script>
 
+<script src="../assets/js/utils.js"></script>
 <script src="../assets/js/modal.js"></script>
 <script src="../assets/js/tech-bg.js"></script>
-<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/logout.js"></script>
 <script>
-  function handleStudentLogout() {
-    Modal.confirm(
-      'Log out of Student Portal?',
-      'Are you sure you want to log out? You will be redirected to the login page and will need to sign in again to access your student dashboard.',
-      () => Auth.getInstance().logoutStudent(),
-      { confirmLabel: 'Log out', cancelLabel: 'Cancel', danger: true, kicker: 'confirm action' }
-    );
-  }
-  const sBtn = document.getElementById('sidebarLogoutBtn');
-  if (sBtn) sBtn.addEventListener('click', handleStudentLogout);
-  const fBtn = document.getElementById('footerLogoutBtn');
-  if (fBtn) fBtn.addEventListener('click', handleStudentLogout);
+  bindLogoutButtons('student', ['sidebarLogoutBtn', 'footerLogoutBtn']);
 </script>
 </div>
 </body>

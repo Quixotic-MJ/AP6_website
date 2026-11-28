@@ -53,9 +53,10 @@ AP6/
     │   ├── auth.js             # Login & session management (Singleton pattern)
     │   ├── models.js           # Data factories: createEvent, createProgram, createFaculty… (Factory pattern)
     │   ├── nav.js              # Centralized Navigation Bar (auto-paths across public, student, admin)
-    │   ├── tech-bg.js          # Animated Particle Grid Canvas
     │   ├── modal.js            # Reusable Dialog Controller
-    │   └── bg-video.js         # Background Video Controller
+    │   ├── logout.js           # Shared "Log out?" confirmation for student & admin pages
+    │   ├── utils.js            # Shared helpers (escapeHtml)
+    │   └── tech-bg.js          # Animated Particle Grid Canvas
     └── video/                  # Video Media Fallbacks
 ```
 

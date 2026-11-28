@@ -9,11 +9,6 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/style.css">
 
-
-<!-- ============================================================
-     PART 1 — MODAL STYLES
-     ============================================================ -->
-
 </head>
 <body>
 
@@ -69,136 +64,10 @@
   <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
   <!-- ============================================================
-       PART 3 — MODAL ENGINE
+       PART 3 — MODAL ENGINE (shared component: assets/js/modal.js)
        ============================================================ -->
-  <script id="modal-component-script">
-    const Modal = (function(){
-      const overlay = document.getElementById('modalOverlay');
-      const card = document.getElementById('modalCard');
-
-      function close(){
-        overlay.classList.remove('open');
-        card.innerHTML = '';
-      }
-
-      function open(html){
-        card.innerHTML = html;
-        overlay.classList.add('open');
-      }
-
-      overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) close();
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') close();
-      });
-
-      function detail(title, kicker, fields){
-        const rows = fields.map(f =>
-          `<div class="modal-detail-row">
-             <span class="modal-detail-label">${f.label}</span>
-             <span class="modal-detail-value">${f.value}</span>
-           </div>`
-        ).join('');
-
-        open(`
-          <div class="modal-titlebar">
-            <div>
-              <p class="modal-kicker">${kicker || ''}</p>
-              <h3 class="modal-title">${title}</h3>
-            </div>
-            <button class="modal-close" data-close>&times;</button>
-          </div>
-          <div class="modal-body">${rows}</div>
-          <div class="modal-footer">
-            <button class="modal-btn modal-btn-ghost" data-close>Close</button>
-          </div>
-        `);
-        card.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
-      }
-
-      function form(title, kicker, fields, onSubmit){
-        const fieldsHtml = fields.map(f => {
-          const tag = f.type === 'textarea' ? 'textarea' : 'input';
-          const typeAttr = f.type === 'textarea' ? '' : `type="${f.type || 'text'}"`;
-          return `
-            <div class="modal-field">
-              <label>${f.label}</label>
-              <${tag} id="mf_${f.id}" ${typeAttr} placeholder="${f.placeholder || ''}" ${f.required ? 'required' : ''}></${tag}>
-              <p class="modal-error" id="mf_${f.id}_err">This field is required.</p>
-            </div>`;
-        }).join('');
-
-        open(`
-          <div class="modal-titlebar">
-            <div>
-              <p class="modal-kicker">${kicker || ''}</p>
-              <h3 class="modal-title">${title}</h3>
-            </div>
-            <button class="modal-close" data-close>&times;</button>
-          </div>
-          <div class="modal-body">${fieldsHtml}</div>
-          <div class="modal-footer">
-            <button class="modal-btn modal-btn-ghost" data-close>Cancel</button>
-            <button class="modal-btn modal-btn-primary" id="modalSubmitBtn">Submit</button>
-          </div>
-        `);
-
-        card.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
-
-        document.getElementById('modalSubmitBtn').addEventListener('click', () => {
-          const values = {};
-          let valid = true;
-
-          fields.forEach(f => {
-            const input = document.getElementById(`mf_${f.id}`);
-            const err = document.getElementById(`mf_${f.id}_err`);
-            const val = input.value.trim();
-
-            let fieldValid = true;
-            if (f.required && val === '') fieldValid = false;
-            if (f.type === 'email' && val !== '' && !val.includes('@')) fieldValid = false;
-
-            err.classList.toggle('show', !fieldValid);
-            if (!fieldValid) valid = false;
-            values[f.id] = val;
-          });
-
-          if (!valid) return;
-
-          const result = onSubmit ? onSubmit(values) : true;
-          if (result !== false) close();
-        });
-      }
-
-      function confirm(title, message, onConfirm, options){
-        options = options || {};
-        const confirmLabel = options.confirmLabel || 'Confirm';
-        const cancelLabel = options.cancelLabel || 'Cancel';
-        const btnClass = options.danger ? 'modal-btn-danger' : 'modal-btn-primary';
-
-        open(`
-          <div class="modal-titlebar">
-            <h3 class="modal-title">${title}</h3>
-            <button class="modal-close" data-close>&times;</button>
-          </div>
-          <div class="modal-body"><p>${message}</p></div>
-          <div class="modal-footer">
-            <button class="modal-btn modal-btn-ghost" data-close>${cancelLabel}</button>
-            <button class="modal-btn ${btnClass}" id="modalConfirmBtn">${confirmLabel}</button>
-          </div>
-        `);
-
-        card.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
-        document.getElementById('modalConfirmBtn').addEventListener('click', () => {
-          if (onConfirm) onConfirm();
-          close();
-        });
-      }
-
-      return { detail, form, confirm, close };
-    })();
-  </script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/modal.js"></script>
 
   <!-- Demo Scripts -->
   <script>
@@ -214,7 +83,7 @@
           { label: 'Role', value: 'Dean, College of Computing' },
           { label: 'Department', value: 'Computing' },
           { label: 'Email', value: 'elena.cruz@mark.edu' },
-          { label: 'Office hours', value: 'Mon &amp; Wed, 2–4 PM' }
+          { label: 'Office hours', value: 'Mon & Wed, 2–4 PM' }
         ]
       );
     }

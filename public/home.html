@@ -76,6 +76,7 @@ college.motto();
   </div>
 </footer>
 
+<script src="../assets/js/utils.js"></script>
 <script>
   const announcements = [
     { title: "Enrollment for AY 2026-2027 is now open", date: "Sep 1" },
@@ -87,7 +88,7 @@ college.motto();
   announcements.forEach(item => {
     const row = document.createElement('div');
     row.className = 'announce-item';
-    row.innerHTML = `<span class="a-title">${item.title}</span><span class="a-date">${item.date}</span>`;
+    row.innerHTML = `<span class="a-title">${escapeHtml(item.title)}</span><span class="a-date">${escapeHtml(item.date)}</span>`;
     list.appendChild(row);
   });
 </script>

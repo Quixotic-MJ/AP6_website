@@ -122,6 +122,8 @@
 
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/models.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/logout.js"></script>
 <script>
   // ---- Session guard (redirects if wrong role or not logged in) ----
   // Singleton pattern: Auth.getInstance() always returns the same auth object
@@ -133,17 +135,8 @@
     document.getElementById('welcomeHeading').textContent = 'Welcome back, ' + session.name;
   }
 
-  const handleLogout = () => {
-    Modal.confirm(
-      'Log out of Student Portal?',
-      'Are you sure you want to log out? You will be redirected to the login page and will need to sign in again to access your student dashboard.',
-      () => auth.logoutStudent(),
-      { confirmLabel: 'Log out', cancelLabel: 'Cancel', danger: true, kicker: 'confirm action' }
-    );
-  };
-  document.getElementById('logoutBtn').addEventListener('click', handleLogout);
-  const sidebarLogout = document.getElementById('sidebarLogoutBtn');
-  if (sidebarLogout) sidebarLogout.addEventListener('click', handleLogout);
+  // Shared "Log out?" dialog from logout.js
+  bindLogoutButtons('student', ['logoutBtn', 'sidebarLogoutBtn']);
 
   document.getElementById('brandDashboard').addEventListener('click', () => {
     showView('dashboard');
@@ -179,8 +172,8 @@
     row.className = 'event-row';
     row.innerHTML = `
       <div>
-        <div class="ev-title">${ev.title}</div>
-        <div class="ev-date">${ev.label()}</div>
+        <div class="ev-title">${escapeHtml(ev.title)}</div>
+        <div class="ev-date">${escapeHtml(ev.label())}</div>
       </div>
       <button class="rsvp-btn" id="rsvp-${i}">I'm going</button>
     `;
@@ -212,8 +205,8 @@
       card.className = 'group-card';
       card.innerHTML = `
         <div>
-          <div class="g-name">${g.name}</div>
-          <div class="g-program">${g.program}</div>
+          <div class="g-name">${escapeHtml(g.name)}</div>
+          <div class="g-program">${escapeHtml(g.program)}</div>
           <div class="g-members">${g.members} members</div>
         </div>
         <button class="join-btn ${g.joined ? 'joined' : ''}" data-index="${i}">${g.joined ? 'Joined' : 'Join'}</button>
@@ -237,8 +230,9 @@
   function updateDashStats(){
     const goingCount = document.querySelectorAll('.rsvp-btn.going').length;
     const joinedCount = groups.filter(g => g.joined).length;
+    const courseCount = document.querySelectorAll('.tutorial-card').length;
     document.getElementById('dashStats').innerHTML = `
-      <div class="stat-card"><div class="num">3</div><div class="label">courses available</div></div>
+      <div class="stat-card"><div class="num">${courseCount}</div><div class="label">courses available</div></div>
       <div class="stat-card"><div class="num">${goingCount}</div><div class="label">events you're going to</div></div>
       <div class="stat-card"><div class="num">${joinedCount}</div><div class="label">groups joined</div></div>
     `;

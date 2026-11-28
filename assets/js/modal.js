@@ -5,6 +5,9 @@
  *  - Modal.form(title, kicker, fields, onSubmit)
  *  - Modal.confirm(title, message, onConfirm, options)
  *  - Modal.close()
+ *
+ * Needs utils.js loaded first: all text passed in is escaped with
+ * escapeHtml(), so it is always shown as plain text, never run as HTML.
  */
 const Modal = (function(){
   function ensureStyles(){
@@ -86,9 +89,7 @@ const Modal = (function(){
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) close();
       });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') close();
-      });
+      // (The Escape-key listener is added once, further down.)
     }
     return { overlay, card };
   }
@@ -119,16 +120,16 @@ const Modal = (function(){
   function detail(title, kicker, fields){
     const rows = fields.map(f =>
       `<div class="modal-detail-row">
-         <span class="modal-detail-label">${f.label}</span>
-         <span class="modal-detail-value">${f.value}</span>
+         <span class="modal-detail-label">${escapeHtml(f.label)}</span>
+         <span class="modal-detail-value">${escapeHtml(f.value)}</span>
        </div>`
     ).join('');
 
     open(`
       <div class="modal-titlebar">
         <div>
-          <p class="modal-kicker">${kicker || ''}</p>
-          <h3 class="modal-title">${title}</h3>
+          <p class="modal-kicker">${escapeHtml(kicker)}</p>
+          <h3 class="modal-title">${escapeHtml(title)}</h3>
         </div>
         <button class="modal-close" data-close>&times;</button>
       </div>
@@ -144,20 +145,20 @@ const Modal = (function(){
   function form(title, kicker, fields, onSubmit){
     const fieldsHtml = fields.map(f => {
       const tag = f.type === 'textarea' ? 'textarea' : 'input';
-      const typeAttr = f.type === 'textarea' ? '' : `type="${f.type || 'text'}"`;
+      const typeAttr = f.type === 'textarea' ? '' : `type="${escapeHtml(f.type || 'text')}"`;
       return `
         <div class="modal-field">
-          <label>${f.label}</label>
-          <${tag} id="mf_${f.id}" ${typeAttr} placeholder="${f.placeholder || ''}" ${f.required ? 'required' : ''}></${tag}>
-          <p class="modal-error" id="mf_${f.id}_err">This field is required.</p>
+          <label>${escapeHtml(f.label)}</label>
+          <${tag} id="mf_${escapeHtml(f.id)}" ${typeAttr} placeholder="${escapeHtml(f.placeholder)}" ${f.required ? 'required' : ''}></${tag}>
+          <p class="modal-error" id="mf_${escapeHtml(f.id)}_err">This field is required.</p>
         </div>`;
     }).join('');
 
     open(`
       <div class="modal-titlebar">
         <div>
-          <p class="modal-kicker">${kicker || ''}</p>
-          <h3 class="modal-title">${title}</h3>
+          <p class="modal-kicker">${escapeHtml(kicker)}</p>
+          <h3 class="modal-title">${escapeHtml(title)}</h3>
         </div>
         <button class="modal-close" data-close>&times;</button>
       </div>
@@ -201,20 +202,20 @@ const Modal = (function(){
     const confirmLabel = options.confirmLabel || 'Confirm';
     const cancelLabel = options.cancelLabel || 'Cancel';
     const btnClass = options.danger ? 'modal-btn-danger' : 'modal-btn-primary';
-    const kickerHtml = options.kicker ? `<p class="modal-kicker">${options.kicker}</p>` : '';
+    const kickerHtml = options.kicker ? `<p class="modal-kicker">${escapeHtml(options.kicker)}</p>` : '';
 
     open(`
       <div class="modal-titlebar">
         <div>
           ${kickerHtml}
-          <h3 class="modal-title">${title}</h3>
+          <h3 class="modal-title">${escapeHtml(title)}</h3>
         </div>
         <button class="modal-close" data-close>&times;</button>
       </div>
-      <div class="modal-body"><p>${message}</p></div>
+      <div class="modal-body"><p>${escapeHtml(message)}</p></div>
       <div class="modal-footer">
-        <button class="modal-btn modal-btn-ghost" data-close>${cancelLabel}</button>
-        <button class="modal-btn ${btnClass}" id="modalConfirmBtn">${confirmLabel}</button>
+        <button class="modal-btn modal-btn-ghost" data-close>${escapeHtml(cancelLabel)}</button>
+        <button class="modal-btn ${btnClass}" id="modalConfirmBtn">${escapeHtml(confirmLabel)}</button>
       </div>
     `);
 

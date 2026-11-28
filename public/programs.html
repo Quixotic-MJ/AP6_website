@@ -39,6 +39,7 @@
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
 <script src="../assets/js/models.js"></script>
+<script src="../assets/js/utils.js"></script>
 <script>
   // Factory pattern: every program is built by createProgram() from models.js
   const programs = [
@@ -59,10 +60,10 @@
       const card = document.createElement('div');
       card.className = 'program-card';
       card.innerHTML = `
-        <div class="p-dept">College of ${p.dept}</div>
-        <div class="p-name">${p.name}</div>
-        <div class="p-desc">${p.desc} &mdash; ${p.track}.</div>
-        <div class="p-meta"><span>${p.years} years</span></div>
+        <div class="p-dept">College of ${escapeHtml(p.dept)}</div>
+        <div class="p-name">${escapeHtml(p.name)}</div>
+        <div class="p-desc">${escapeHtml(p.desc)} &mdash; ${escapeHtml(p.track)}.</div>
+        <div class="p-meta"><span>${escapeHtml(p.years)} years</span></div>
       `;
       grid.appendChild(card);
     });

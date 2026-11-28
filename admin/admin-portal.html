@@ -105,6 +105,8 @@
 
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/models.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/logout.js"></script>
 <script>
   // ---- Session guard (redirects if wrong role or not logged in) ----
   // Singleton pattern: Auth.getInstance() always returns the same auth object
@@ -116,15 +118,8 @@
     document.getElementById('welcomeHeading').textContent = 'Welcome, ' + session.name;
   }
 
-  const handleLogout = () => {
-    Modal.confirm(
-      'Log out of Admin Portal?',
-      'Are you sure you want to log out of the administration portal? You will need to sign in again to manage applications, events, and faculty.',
-      () => auth.logoutAdmin(),
-      { confirmLabel: 'Log out', cancelLabel: 'Cancel', danger: true, kicker: 'confirm action' }
-    );
-  };
-  document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+  // Shared "Log out?" dialog from logout.js
+  bindLogoutButtons('admin', ['logoutBtn']);
 
   document.getElementById('brandDashboard').addEventListener('click', () => {
     showView('dashboard');
@@ -175,8 +170,8 @@
 
       row.innerHTML = `
         <div>
-          <div class="a-name">${app.name}</div>
-          <div class="a-meta">${app.email} &middot; ${app.program}</div>
+          <div class="a-name">${escapeHtml(app.name)}</div>
+          <div class="a-meta">${escapeHtml(app.email)} &middot; ${escapeHtml(app.program)}</div>
         </div>
         ${rightHtml}
       `;
@@ -215,8 +210,8 @@
       row.className = 'manage-row';
       row.innerHTML = `
         <div>
-          <div class="m-title">${ev.title}</div>
-          <div class="m-sub">${ev.label()}</div>
+          <div class="m-title">${escapeHtml(ev.title)}</div>
+          <div class="m-sub">${escapeHtml(ev.label())}</div>
         </div>
         <button class="remove-btn" data-index="${i}">Remove</button>
       `;
@@ -238,9 +233,17 @@
 
   eventManageList.addEventListener('click', (e) => {
     if (!e.target.classList.contains('remove-btn')) return;
-    events.splice(Number(e.target.dataset.index), 1);
-    renderEventManageList();
-    updateStats();
+    const index = Number(e.target.dataset.index);
+    Modal.confirm(
+      'Remove event?',
+      `"${events[index].title}" will be removed from the events list.`,
+      () => {
+        events.splice(index, 1);
+        renderEventManageList();
+        updateStats();
+      },
+      { confirmLabel: 'Remove', danger: true, kicker: 'confirm action' }
+    );
   });
 
   renderEventManageList();
@@ -260,8 +263,8 @@
       row.className = 'manage-row';
       row.innerHTML = `
         <div>
-          <div class="m-title">${f.name}</div>
-          <div class="m-sub">${f.role}</div>
+          <div class="m-title">${escapeHtml(f.name)}</div>
+          <div class="m-sub">${escapeHtml(f.role)}</div>
         </div>
         <button class="remove-btn" data-index="${i}">Remove</button>
       `;
@@ -284,9 +287,17 @@
 
   facultyManageList.addEventListener('click', (e) => {
     if (!e.target.classList.contains('remove-btn')) return;
-    faculty.splice(Number(e.target.dataset.index), 1);
-    renderFacultyManageList();
-    updateStats();
+    const index = Number(e.target.dataset.index);
+    Modal.confirm(
+      'Remove faculty member?',
+      `${faculty[index].name} will be removed from the faculty list.`,
+      () => {
+        faculty.splice(index, 1);
+        renderFacultyManageList();
+        updateStats();
+      },
+      { confirmLabel: 'Remove', danger: true, kicker: 'confirm action' }
+    );
   });
 
   renderFacultyManageList();
@@ -299,7 +310,7 @@
     const enrolled = applications.filter(a => a.status === 'enrolled').length;
     statsRow.innerHTML = `
       <div class="stat-card"><div class="num">${pending}</div><div class="label">pending apps</div></div>
-      <div class="stat-card"><div class="num">${enrolled}</div><div class="label">enrolled today</div></div>
+      <div class="stat-card"><div class="num">${enrolled}</div><div class="label">enrolled</div></div>
       <div class="stat-card"><div class="num">${events.length}</div><div class="label">events</div></div>
       <div class="stat-card"><div class="num">${faculty.length}</div><div class="label">faculty</div></div>
     `;

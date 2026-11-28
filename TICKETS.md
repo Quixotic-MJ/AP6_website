@@ -47,31 +47,32 @@ Professor's topics: Arrays ✅ · Objects ✅ · Functions ✅ · Variables ✅ 
 ## Phase 2 — Quick fixes (no Supabase needed)
 
 ### F-01 · Missing login check
-- [ ] `lessons.html`, `playground.html`, `quiz.html`: load `auth.js` before the page script and call the student guard. Right now anyone can open these pages without logging in.
+- [x] `lessons.html`, `playground.html`, `quiz.html`: load `auth.js` before the page script and call the student guard. Right now anyone can open these pages without logging in.
 
 ### F-02 · Forms email the professor
-- [ ] `public/admissions.html:137` and `public/contact.html:50` open an email to `arve.baes@ctu.edu.ph`, so every test submission drafts an email to him. Use a placeholder address until S-09 replaces the `mailto:` completely.
+- [x] `public/admissions.html:137` and `public/contact.html:50` open an email to `arve.baes@ctu.edu.ph`, so every test submission drafts an email to him. Use a placeholder address until S-09 replaces the `mailto:` completely.
 
 ### F-03 · HTML injection
-- [ ] Add an `escapeHtml(text)` helper
-- [ ] Use it everywhere user text goes into `innerHTML`: `admin/admin-portal.html:174`, `:210`, `:255`, and `Modal.detail()` / `Modal.form()` in `modal.js`
-- [ ] Test: an event titled `<img src=x onerror=alert(1)>` shows as plain text and doesn't pop up an alert
+- [x] Add an `escapeHtml(text)` helper
+- [x] Use it everywhere user text goes into `innerHTML`: `admin/admin-portal.html:174`, `:210`, `:255`, and `Modal.detail()` / `Modal.form()` in `modal.js`
+- [x] Also escaped on the pages that will show database data later: events, faculty, programs, home, student portal, and `Modal.confirm()`
+- [x] Test: an event titled `<img src=x onerror=alert(1)>` shows as plain text and doesn't pop up an alert
 
 > This one matters more once Supabase is connected, because then saved data is shown to every visitor.
 
 ### F-04 · Duplicate and unused code
-- [ ] Delete `assets/js/bg-video.js` (an unused copy of `tech-bg.js`)
-- [ ] `public/modal.html:74`: load `assets/js/modal.js` instead of keeping its own copy
-- [ ] Move the copy-pasted logout handler (in `lessons.html`, `playground.html`, `quiz.html`) into one shared function
+- [x] Delete `assets/js/bg-video.js` (an unused copy of `tech-bg.js`)
+- [x] `public/modal.html:74`: load `assets/js/modal.js` instead of keeping its own copy
+- [x] Move the copy-pasted logout handler (in `lessons.html`, `playground.html`, `quiz.html`) into one shared function
 
 ### F-05 · Contact form validation
-- [ ] `public/contact.html:44`: check name, subject, and message the same way `admissions.html` does
+- [x] `public/contact.html:44`: check name, subject, and message the same way `admissions.html` does
 
 ### F-06 · Small issues
-- [ ] `assets/js/modal.js`: the Escape-key listener is added twice (lines 89 and 115)
-- [ ] `admin/admin-portal.html`: ask with `Modal.confirm()` before "Remove" deletes anything
-- [ ] `admin/admin-portal.html:294`: the label says "enrolled today", but it counts all enrolled students
-- [ ] `student/portal.html:239`: "3 courses available" is hard-coded
+- [x] `assets/js/modal.js`: the Escape-key listener is added twice (lines 89 and 115)
+- [x] `admin/admin-portal.html`: ask with `Modal.confirm()` before "Remove" deletes anything
+- [x] `admin/admin-portal.html:294`: the label says "enrolled today", but it counts all enrolled students
+- [x] `student/portal.html:239`: "3 courses available" is hard-coded
 
 ---
 

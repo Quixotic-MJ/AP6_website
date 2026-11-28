@@ -40,6 +40,7 @@
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
 <script src="../assets/js/models.js"></script>
+<script src="../assets/js/utils.js"></script>
 <script>
   // Factory pattern: every event is built by createEvent() from models.js
   const events = [
@@ -62,10 +63,10 @@
       row.className = 'event-card';
       row.innerHTML = `
         <div>
-          <div class="e-title">${e.title}</div>
-          <div class="e-cat">${e.cat}</div>
+          <div class="e-title">${escapeHtml(e.title)}</div>
+          <div class="e-cat">${escapeHtml(e.cat)}</div>
         </div>
-        <div class="e-date">${e.date}</div>
+        <div class="e-date">${escapeHtml(e.date)}</div>
       `;
       list.appendChild(row);
     });
