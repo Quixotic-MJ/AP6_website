@@ -1,6 +1,6 @@
 # Project Checklist — Mark Institute of Technology (AP6)
 
-**Stack:** HTML + CSS + JavaScript frontend · **Supabase** for the database and login · hosted as a static site (GitHub Pages works, since there's no server to run).
+**Stack:** HTML + CSS + JavaScript frontend · **Supabase** for the database and login · runs locally (`python -m http.server 8000`); no deployment needed — the repo link and the video are what get submitted.
 
 Work through the phases in order. Check off a box (`- [x]`) when it's done, and put the ticket ID in the commit message (e.g. `T-01: add factory functions`).
 
@@ -10,7 +10,7 @@ Work through the phases in order. Check off a box (`- [x]`) when it's done, and 
 | 2 | Quick fixes | Bugs that don't need Supabase |
 | 3 | Supabase setup | Project, tables, security rules, starter data |
 | 4 | Connect the site to Supabase | Real login, saved data, working forms |
-| 5 | Finish and submit | Deploy, test, README, video |
+| 5 | Finish and submit | Test, README, video (no deployment needed) |
 | — | Optional improvements | Only if there's time |
 
 ---
@@ -179,11 +179,12 @@ The anon key is public, so these rules are the only thing protecting the data. *
 
 ## Phase 5 — Finish and submit
 
-- [ ] **Deploy** to GitHub Pages (*repo Settings → Pages → main branch*) and add the live link to `README.md`
-- [ ] Add the live site URL in *Supabase → Authentication → URL Configuration*
+- [x] ~~Deploy to GitHub Pages~~ — **not needed**: the project is submitted as a repo link + video, and runs locally
+- [x] ~~Add the live site URL in Supabase~~ — **not needed** without a deployment
+- [ ] For the video, run the site locally: `python -m http.server 8000` → http://localhost:8000
 - [ ] **Full test pass**: every page, both roles, logged out, and at phone width
 - [ ] Check the browser console has no errors on any page
-- [ ] **README**: project summary, the "Topics covered" map (T-04), demo login instructions, and how to set up Supabase
+- [x] **README**: project summary, the "Topics covered" map (T-04), demo login instructions, and how to set up Supabase
 - [ ] ⚠️ Free Supabase projects **pause after about a week of no activity**. Open the dashboard before recording the video and before the professor checks the site.
 - [ ] Record the video. Grading: Design 25% · Presentation 25% · Code Execution 25% · Q&A 25%. Be ready to explain the Factory and Singleton code.
 - [ ] Commit, push, and send the repo link
