@@ -66,15 +66,18 @@ where not exists (select 1 from public.applications x where x.email = a.email);
 
 
 -- ============================================================
--- DEMO ADMIN (run separately, after creating the users)
+-- FIRST ADMIN (one time only — run separately)
 -- ============================================================
+-- New accounts start as 'pending' and become 'student' when an admin
+-- enrolls their application, so the very first admin has to be made by hand:
+--
 -- 1. Authentication → Users → Add user → Create new user
---      • one demo student account
---      • one demo admin account
---    (tick "Auto Confirm User"). Keep the passwords private — not in this repo.
--- 2. Every new user starts as a student. To make the admin account an admin,
---    replace the email below with the admin's email and run just this statement:
+--    (tick "Auto Confirm User"). Keep the password private — not in this repo.
+-- 2. Replace the email below with that account's email and run just this:
 --
 -- update public.profiles
 -- set role = 'admin'
 -- where id = (select id from auth.users where email = 'YOUR-ADMIN-EMAIL@example.com');
+--
+-- After that, admins create more admins in the admin portal (Admins page),
+-- and students create their own accounts on student/signup.html.

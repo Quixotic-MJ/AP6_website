@@ -50,6 +50,7 @@
     <button class="nav-item" data-view="events"><span class="nav-dot"></span>Manage Events</button>
     <button class="nav-item" data-view="faculty"><span class="nav-dot"></span>Manage Faculty</button>
     <button class="nav-item" data-view="messages"><span class="nav-dot"></span>Messages</button>
+    <button class="nav-item" data-view="admins"><span class="nav-dot"></span>Admins</button>
   </aside>
 
   <main>
@@ -119,6 +120,23 @@
       <div class="manage-list" id="messageList"></div>
     </section>
 
+    <!-- Admin accounts -->
+    <section class="view" id="view-admins">
+      <div class="view-header">
+        <p class="view-kicker">admins</p>
+        <h1 class="view-title">Admin accounts</h1>
+      </div>
+      <p class="demo-note">Create an account for a new staff member and give them the temporary password. If the email already has an account (for example a student), it is turned into an admin account instead.</p>
+      <div class="manage-card">
+        <div class="field"><label for="admName">full name</label><input type="text" id="admName" placeholder="e.g. Prof. Ana Reyes"></div>
+        <div class="field"><label for="admEmail">email</label><input type="text" id="admEmail" placeholder="ana.reyes@markinstitute.edu"></div>
+        <div class="field"><label for="admPassword">temporary password</label><input type="password" id="admPassword" placeholder="At least 6 characters"></div>
+        <button class="add-btn" id="addAdminBtn">Create admin</button>
+      </div>
+      <p class="form-status" id="adminStatus" role="status"></p>
+      <div class="manage-list" id="adminList"></div>
+    </section>
+
   </main>
 </div>
 
@@ -164,6 +182,7 @@
   let events = [];
   let faculty = [];
   let messages = [];
+  let admins = [];
 
   // ---- Applications (the "Enrolled?" decision from the storyboard) ----
   const appList = document.getElementById('appList');
@@ -404,6 +423,67 @@
     );
   });
 
+  // ---- Admin accounts ----
+  const adminList = document.getElementById('adminList');
+  const adminStatus = document.getElementById('adminStatus');
+
+  function renderAdmins(){
+    if (admins.length === 0) {
+      showMessage(adminList, 'No admins found.');
+      return;
+    }
+    adminList.innerHTML = '';
+    admins.forEach(admin => {
+      const row = document.createElement('div');
+      row.className = 'manage-row';
+      row.innerHTML = `
+        <div>
+          <div class="m-title">${escapeHtml(admin.name)}</div>
+          <div class="m-sub">${escapeHtml(admin.email)}</div>
+        </div>
+      `;
+      adminList.appendChild(row);
+    });
+  }
+
+  document.getElementById('addAdminBtn').addEventListener('click', async (e) => {
+    const nameInput = document.getElementById('admName');
+    const emailInput = document.getElementById('admEmail');
+    const passwordInput = document.getElementById('admPassword');
+    const name = nameInput.value.trim();
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+
+    if (name === '' || !email.includes('@') || !email.includes('.')) {
+      showFormStatus(adminStatus, 'Please enter a name and a valid email.', 'error');
+      return;
+    }
+    if (password.length < 6) {
+      showFormStatus(adminStatus, 'The temporary password needs at least 6 characters.', 'error');
+      return;
+    }
+
+    e.target.disabled = true;
+    showFormStatus(adminStatus, 'Creating account…', 'success');
+    try {
+      const result = await Db.createAdminAccount(name, email, password);
+      showFormStatus(adminStatus, result === 'promoted'
+        ? `${email} already had an account — it is now an admin account (their password is unchanged).`
+        : `Admin account created for ${email}. Give them the temporary password so they can log in.`,
+        'success');
+      nameInput.value = '';
+      emailInput.value = '';
+      passwordInput.value = '';
+      admins = await Db.getAdmins();
+      renderAdmins();
+    } catch (err) {
+      console.error(err);
+      showFormStatus(adminStatus, err && err.message ? err.message : String(err), 'error');
+    } finally {
+      e.target.disabled = false;
+    }
+  });
+
   // ---- Stats row (derived from the arrays above) ----
   const statsRow = document.getElementById('statsRow');
 
@@ -420,17 +500,18 @@
   }
 
   // ---- Load everything from the database ----
-  const allLists = [appList, eventManageList, facultyManageList, messageList];
+  const allLists = [appList, eventManageList, facultyManageList, messageList, adminList];
 
   async function loadAll(){
     allLists.forEach(list => showMessage(list, 'Loading…'));
     try {
-      // Promise.all runs the four requests at the same time
-      [applications, events, faculty, messages] = await Promise.all([
+      // Promise.all runs the five requests at the same time
+      [applications, events, faculty, messages, admins] = await Promise.all([
         Db.getApplications(),
         Db.getEvents(),
         Db.getFaculty(),
-        Db.getMessages()
+        Db.getMessages(),
+        Db.getAdmins()
       ]);
     } catch (err) {
       allLists.forEach(list => showMessage(list, 'Could not load data. Please refresh the page.'));
@@ -441,6 +522,7 @@
     renderEventManageList();
     renderFacultyManageList();
     renderMessages();
+    renderAdmins();
     updateStats();
   }
 

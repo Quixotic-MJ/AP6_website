@@ -25,6 +25,7 @@ AP6/
 │
 ├── student/                    # 🎓 Student Zone
 │   ├── login.html              # Student Login Form
+│   ├── signup.html             # Student Sign Up (active once the application is enrolled)
 │   ├── portal.html             # Student Dashboard, Schedule & Groups
 │   ├── lessons.html            # JavaScript Basics Curriculum
 │   ├── playground.html         # Interactive In-Browser JS Sandbox
@@ -85,17 +86,18 @@ AP6/
 ### 2. Student Zone (`student/`)
 | File | Role | Key Features |
 | :--- | :--- | :--- |
-| `login.html` | Student Portal Auth | Form validation, stores demo session (`markDemoStudent`), links to apply |
+| `login.html` | Student Portal Auth | Supabase login (email + password), role check, links to sign up and apply |
+| `signup.html` | Student Sign Up | Creates an account; it becomes active once the application is enrolled |
 | `portal.html` | Student Dashboard | Interactive stats, course quicklinks, RSVP events & student study groups |
 | `lessons.html` | Curriculum Viewer | Structured JS curriculum files with syntax highlighting |
 | `playground.html`| Code Sandbox | Live in-browser JS executor with `console.log` capture |
-| `quiz.html` | Interactive Quiz | 8-question graded assessment with score calculator |
+| `quiz.html` | Interactive Quiz | 10-question graded assessment; each finished attempt is saved |
 
 ### 3. Admin Zone (`admin/`)
 | File | Role | Key Features |
 | :--- | :--- | :--- |
-| `admin-login.html` | Staff Portal Auth | Form validation, stores staff session (`markDemoAdmin`) |
-| `admin-portal.html`| Admin Dashboard | Application enrollment manager, event creation/removal, faculty editor |
+| `admin-login.html` | Staff Portal Auth | Supabase login, only accounts with the `admin` role get in |
+| `admin-portal.html`| Admin Dashboard | Application enrollment, events, faculty, contact-message inbox, admin accounts |
 
 ---
 

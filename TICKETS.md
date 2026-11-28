@@ -136,7 +136,8 @@ The anon key is public, so these rules are the only thing protecting the data. *
 - [x] Guards check `profiles.role`, so a student can't open the admin portal
 - [x] Supabase login is **async**: update the guards and every page that calls them to use `await` (protected pages stay hidden until the check passes)
 - [x] Show a clear message for a wrong email or password
-- [ ] Optional: a student sign-up page — *skipped for now; accounts are created in the Supabase dashboard*
+- [x] Student sign-up page (`student/signup.html`): new accounts are `pending` until an admin enrolls an application with the same email, then become `student` automatically (database triggers)
+- [x] Login explains when an account is still waiting for enrollment
 - [x] Test: a wrong password fails (shows "Wrong email or password.") · logged-out visitors are sent to the login page
 - [ ] 👤 Test with the demo accounts: a student is redirected away from `admin-portal.html`, and an admin away from the student portal
 
@@ -161,6 +162,15 @@ The anon key is public, so these rules are the only thing protecting the data. *
 - [x] "Join" on groups → `group_members` (a database trigger keeps the member count up to date)
 - [x] Quiz score → `quiz_attempts` · show the best score on the portal
 - [ ] 👤 Test with the demo student: the choices are still there after logging out and back in
+
+### S-12 · Admin accounts
+- [x] "Admins" page in the admin portal: create an admin (name, email, temporary password), or promote an existing account; lists all admins
+- [x] Only admins can do this — checked in the database by `promote_to_admin()`
+- [ ] 👤 Re-run `supabase/schema.sql` in the SQL Editor to add the new role, triggers and function
+- [ ] 👤 Make the first admin with the SQL at the bottom of `seed.sql`
+- [ ] 👤 Test: apply → admin enrolls → sign up with that email → log in as a student
+- [ ] 👤 Test: sign up before being enrolled → login says the account is waiting → admin enrolls → login works
+- [ ] 👤 Test: create a second admin from the Admins page and log in with it
 
 ### S-11 · Admin inbox
 - [x] New "Messages" view in the admin portal that lists rows from `messages` (with Delete)

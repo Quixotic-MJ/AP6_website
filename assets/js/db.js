@@ -109,13 +109,23 @@ const Db = (function () {
     return data.session ? data.session.user : null;
   }
 
-  // { id, full_name, role } for the given user, or null
+  // { id, full_name, email, role } for the given user, or null
   async function getProfile(userId) {
     return unwrap(await getInstance()
       .from('profiles')
-      .select('id, full_name, role')
+      .select('id, full_name, email, role')
       .eq('id', userId)
       .maybeSingle());
+  }
+
+  // Creates a new account and logs it in. The database decides the role:
+  // 'student' if this email has an enrolled application, otherwise 'pending'.
+  async function signUp(email, password, fullName) {
+    return unwrap(await getInstance().auth.signUp({
+      email: email,
+      password: password,
+      options: { data: { full_name: fullName } }
+    }));
   }
 
   // ============================================================
@@ -270,6 +280,41 @@ const Db = (function () {
       .select('id')), 'delete this message');
   }
 
+  // [{ name, email }] of every admin account
+  async function getAdmins() {
+    const rows = unwrap(await getInstance()
+      .from('profiles')
+      .select('full_name, email')
+      .eq('role', 'admin')
+      .order('created_at'));
+    return rows.map(row => ({ name: row.full_name, email: row.email ?? '' }));
+  }
+
+  // Creates a new admin account, or promotes the account that already
+  // uses this email. Returns 'promoted' or 'created'.
+  async function createAdminAccount(fullName, email, password) {
+    // 1. Email already has an account? Just make it an admin.
+    const promoted = unwrap(await getInstance().rpc('promote_to_admin', { target_email: email }));
+    if (promoted) return 'promoted';
+
+    // 2. Otherwise create the account. This uses a SEPARATE, temporary client
+    //    that doesn't save its session — signing up through the shared
+    //    Db.getInstance() client would log the admin out and the new user in.
+    const accountClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false, storageKey: 'mark-account-creator' }
+    });
+    unwrap(await accountClient.auth.signUp({
+      email: email,
+      password: password,
+      options: { data: { full_name: fullName } }
+    }));
+
+    // 3. The new account starts as 'pending' — promote it.
+    const created = unwrap(await getInstance().rpc('promote_to_admin', { target_email: email }));
+    if (!created) throw new Error('The account was created but could not be made an admin.');
+    return 'created';
+  }
+
   // ============================================================
   // Student activity (each student only sees their own rows)
   // ============================================================
@@ -323,8 +368,8 @@ const Db = (function () {
   // Object.freeze stops any page from overwriting these functions.
   return Object.freeze({
     getInstance,
-    // login
-    signIn, signOut, getCurrentUser, getProfile,
+    // login & accounts
+    signIn, signOut, getCurrentUser, getProfile, signUp,
     // public content
     getEvents, getPrograms, getFaculty, getAnnouncements, getGroups,
     // forms
@@ -333,6 +378,7 @@ const Db = (function () {
     getApplications, updateApplicationStatus,
     addEvent, removeEvent, addFaculty, removeFaculty,
     getMessages, removeMessage,
+    getAdmins, createAdminAccount,
     // student
     getMyRsvpEventIds, addRsvp, removeRsvp,
     getMyGroupIds, joinGroup,

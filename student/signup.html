@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Sign Up — Mark Institute of Technology</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+
+<body>
+
+  <!-- Tech Background -->
+  <div class="stage">
+    <div class="grid"></div>
+    <div class="glow"></div>
+    <div class="scanline"></div>
+    <canvas id="net"></canvas>
+  </div>
+
+  <div class="topbar"></div>
+
+  <div class="login-wrap">
+    <h1>Create your student account</h1>
+    <p class="login-sub">Use the same email you applied with. Your account works as soon as your application is enrolled.</p>
+
+
+    <div class="login-card">
+      <form id="signupForm">
+        <div class="field">
+          <label for="signupName">full name</label>
+          <input type="text" id="signupName" placeholder="Juan Dela Cruz">
+          <p class="error-text" id="nameError">Please enter your name.</p>
+        </div>
+        <div class="field">
+          <label for="signupEmail">email</label>
+          <input type="text" id="signupEmail" placeholder="The email on your application">
+          <p class="error-text" id="emailError">Please enter a valid email address.</p>
+        </div>
+        <div class="field">
+          <label for="signupPassword">password</label>
+          <input type="password" id="signupPassword" placeholder="At least 6 characters">
+          <p class="error-text" id="passwordError">Your password needs at least 6 characters.</p>
+        </div>
+        <div class="field">
+          <label for="signupConfirm">confirm password</label>
+          <input type="password" id="signupConfirm" placeholder="Type it again">
+          <p class="error-text" id="confirmError">The passwords don't match.</p>
+        </div>
+        <button type="submit" class="login-btn">Create account &#9656;</button>
+        <p class="form-status" id="signupStatus" role="alert"></p>
+      </form>
+    </div>
+
+    <p class="apply-note">Already have an account? <a href="login.html">Log in</a> &middot; Haven't applied yet? <a href="../public/admissions.html">Apply here</a></p>
+  </div>
+
+  <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+  <script src="../assets/js/supabase-config.js"></script>
+  <script src="../assets/js/models.js"></script>
+  <script src="../assets/js/db.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script>
+    // Singleton pattern: Auth.getInstance() always returns the same auth object
+    const auth = Auth.getInstance();
+
+    // Already logged in as a student? Skip straight to the portal.
+    auth.guardLogin('student');
+
+    const form = document.getElementById('signupForm');
+    const nameInput = document.getElementById('signupName');
+    const emailInput = document.getElementById('signupEmail');
+    const passwordInput = document.getElementById('signupPassword');
+    const confirmInput = document.getElementById('signupConfirm');
+    const signupStatus = document.getElementById('signupStatus');
+    const submitBtn = form.querySelector('button[type="submit"]');
+
+    const MIN_PASSWORD_LENGTH = 6;   // Supabase's default minimum
+
+    // Each check: the error message to show, and a function that returns
+    // true when that part of the form is OK
+    const checks = [
+      { error: document.getElementById('nameError'),     isValid: () => nameInput.value.trim() !== '' },
+      { error: document.getElementById('emailError'),    isValid: () => emailInput.value.includes('@') && emailInput.value.includes('.') },
+      { error: document.getElementById('passwordError'), isValid: () => passwordInput.value.length >= MIN_PASSWORD_LENGTH },
+      { error: document.getElementById('confirmError'),  isValid: () => confirmInput.value === passwordInput.value }
+    ];
+
+    // Shows or hides each error; returns true only if every check passes
+    function validateSignupForm(){
+      let valid = true;
+      checks.forEach(check => {
+        const ok = check.isValid();
+        check.error.classList.toggle('show', !ok);
+        if (!ok) valid = false;
+      });
+      return valid;
+    }
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!validateSignupForm()) return;
+
+      showFormStatus(signupStatus, '');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Creating account…';
+
+      try {
+        // 'student' → already enrolled: logged in and sent to the portal
+        // 'pending' → saved, but can't log in until an admin enrolls them
+        const result = await auth.signUpStudent(nameInput.value, emailInput.value, passwordInput.value);
+        if (result === 'pending') {
+          showFormStatus(signupStatus,
+            'Account created! Your application hasn\'t been enrolled yet — you can log in as soon as an admin enrolls you.',
+            'success');
+          form.reset();
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = 'Create account &#9656;';
+        }
+      } catch (err) {
+        showFormStatus(signupStatus, err.message, 'error');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = 'Create account &#9656;';
+      }
+    });
+  </script>
+
+  <script src="../assets/js/nav.js"></script>
+  <script src="../assets/js/tech-bg.js"></script>
+</body>
+
+</html>

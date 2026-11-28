@@ -157,7 +157,7 @@
     try {
       // Saved to the applications table; admins review it in the admin portal
       await Db.submitApplication(name, emailInput.value.trim(), program.id);
-      showFormStatus(admitStatus, `Thanks, ${name}! Your application for ${program.name} was received. We'll email you about the next steps.`, 'success');
+      showFormStatus(admitStatus, `Thanks, ${name}! Your application for ${program.name} was received. You can already create your student account (Login → Create your account) with this email — it starts working once you're enrolled.`, 'success');
       form.reset();
       updateEstimate();
     } catch (err) {

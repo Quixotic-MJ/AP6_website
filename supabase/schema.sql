@@ -5,15 +5,21 @@
 -- paste this whole file → Run. Then run seed.sql the same way.
 --
 -- Safe to run again: tables use "if not exists", and functions,
--- triggers and policies are dropped and re-created.
+-- triggers and policies are dropped and re-created. Running it again
+-- on an existing database also applies the upgrades in section 1b.
 --
 -- Security model:
 --   The website connects with the PUBLIC publishable/anon key, so anyone
 --   can call the API. Row Level Security (RLS) policies below decide what
 --   each visitor may read or change:
 --     • anon          = not logged in
---     • authenticated = logged in (student or admin)
+--     • authenticated = logged in (pending, student or admin)
 --     • public.is_admin() = logged in AND profiles.role = 'admin'
+--
+-- Account roles (profiles.role):
+--     • pending — signed up, but their application isn't enrolled yet
+--     • student — their application was enrolled by an admin
+--     • admin   — created or promoted by another admin
 -- ============================================================
 
 
@@ -25,9 +31,22 @@
 create table if not exists public.profiles (
   id          uuid primary key references auth.users (id) on delete cascade,
   full_name   text not null default '',
-  role        text not null default 'student' check (role in ('student', 'admin')),
+  email       text,
+  role        text not null default 'pending' check (role in ('pending', 'student', 'admin')),
   created_at  timestamptz not null default now()
 );
+
+-- ---- 1b. Upgrades for databases created with the first version of this file ----
+-- (Each line does nothing if the change is already there.)
+alter table public.profiles add column if not exists email text;
+alter table public.profiles alter column role set default 'pending';
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check
+  check (role in ('pending', 'student', 'admin'));
+update public.profiles p
+  set email = u.email
+  from auth.users u
+  where u.id = p.id and p.email is null;
 
 create table if not exists public.programs (
   id            bigint generated always as identity primary key,
@@ -133,7 +152,9 @@ as $$
   );
 $$;
 
--- Creates a profile (always role 'student') whenever someone signs up.
+-- Creates a profile whenever someone signs up:
+--   • 'student' if an admin already enrolled an application with this email
+--   • 'pending' otherwise (it becomes 'student' later — see the next trigger)
 -- The role is never taken from sign-up data, so nobody can sign up as admin.
 create or replace function public.handle_new_user()
 returns trigger
@@ -141,11 +162,22 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  new_role text := 'pending';
 begin
-  insert into public.profiles (id, full_name)
+  if exists (
+    select 1 from public.applications a
+    where lower(a.email) = lower(new.email) and a.status = 'enrolled'
+  ) then
+    new_role := 'student';
+  end if;
+
+  insert into public.profiles (id, full_name, email, role)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1))
+    coalesce(nullif(new.raw_user_meta_data ->> 'full_name', ''), split_part(new.email, '@', 1)),
+    new.email,
+    new_role
   )
   on conflict (id) do nothing;
   return new;
@@ -156,6 +188,49 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- When an admin enrolls an application, a 'pending' account with the same
+-- email becomes a 'student' account, so that person can now log in.
+create or replace function public.activate_enrolled_student()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.status = 'enrolled' and old.status is distinct from 'enrolled' then
+    update public.profiles
+    set role = 'student'
+    where role = 'pending' and lower(email) = lower(new.email);
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_application_enrolled on public.applications;
+create trigger on_application_enrolled
+  after update of status on public.applications
+  for each row execute function public.activate_enrolled_student();
+
+-- Admins use this (from the admin portal) to turn an existing account into
+-- an admin account. Returns true if an account with that email was found.
+create or replace function public.promote_to_admin(target_email text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can create admin accounts';
+  end if;
+
+  update public.profiles
+  set role = 'admin'
+  where lower(email) = lower(trim(target_email));
+  return found;
+end;
+$$;
 
 -- Keeps groups.members in sync when a student joins or leaves a group.
 -- Students can't update the groups table themselves, so this runs as the owner.
@@ -329,3 +404,7 @@ grant insert on public.applications, public.messages to anon, authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 
 grant execute on function public.is_admin() to anon, authenticated;
+
+-- Only logged-in users may call promote_to_admin (and it checks is_admin() itself)
+revoke execute on function public.promote_to_admin(text) from public, anon;
+grant execute on function public.promote_to_admin(text) to authenticated;

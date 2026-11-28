@@ -33,6 +33,11 @@
  *   await auth.loginAsStudent(email, pass)  — throws an Error with a friendly message
  *   await auth.loginAsAdmin(email, pass)
  *
+ * Sign-up page (students):
+ *   await auth.signUpStudent(name, email, pass)  — 'student' or 'pending'
+ *   A new account is 'pending' until an admin enrolls an application
+ *   with the same email; then it becomes 'student' automatically.
+ *
  * Logout:
  *   auth.logoutStudent() / auth.logoutAdmin()
  * ============================================================
@@ -116,11 +121,16 @@ const Auth = (function () {
 
     // ---- Login ----
 
+    const PENDING_MESSAGE =
+      'Your account is waiting for your application to be approved. ' +
+      'You can log in as soon as an admin enrolls you.';
+
     // Turns Supabase errors into a message a user understands
     function loginErrorMessage(err) {
       const text = String(err && err.message ? err.message : err);
       if (text.includes('Invalid login credentials')) return 'Wrong email or password.';
       if (text.includes('Email not confirmed'))       return 'This account has not been confirmed yet.';
+      if (text.includes('already registered'))        return 'An account with this email already exists. Try logging in instead.';
       if (text.includes('Failed to fetch'))           return 'Could not reach the server. Check your internet connection.';
       return text;
     }
@@ -135,10 +145,15 @@ const Auth = (function () {
       sessionPromise = null;               // forget any old session
       const session = await getSession();
 
-      // Right password, wrong door (e.g. a student on the admin login)
       if (!session || session.role !== role) {
         await Db.signOut();
         sessionPromise = null;
+
+        // Signed up, but the application isn't enrolled yet
+        if (session && session.role === 'pending' && role === 'student') {
+          throw new Error(PENDING_MESSAGE);
+        }
+        // Right password, wrong door (e.g. a student on the admin login)
         throw new Error(role === 'admin'
           ? 'This is not an admin account. Students log in on the student login page.'
           : 'This is an admin account. Please use the admin login page.');
@@ -154,6 +169,31 @@ const Auth = (function () {
 
     function loginAsAdmin(email, password) {
       return login(email, password, 'admin');
+    }
+
+    // ---- Sign-up (students) ----
+    // Creates the account. The database makes it a 'student' if this email
+    // has an enrolled application, otherwise 'pending'.
+    // Returns 'student' (logged in and redirected to the portal) or
+    // 'pending' (account saved; they can log in once they're enrolled).
+    async function signUpStudent(fullName, email, password) {
+      try {
+        await Db.signUp(email.trim(), password, fullName.trim());
+      } catch (err) {
+        throw new Error(loginErrorMessage(err));
+      }
+
+      sessionPromise = null;
+      const session = await getSession();
+      if (session && session.role === 'student') {
+        redirect('studentPortal');
+        return 'student';
+      }
+
+      // Not enrolled yet: don't stay logged in
+      await Db.signOut();
+      sessionPromise = null;
+      return 'pending';
     }
 
     // ---- Logout ----
@@ -180,12 +220,12 @@ const Auth = (function () {
      * Guard for STUDENT pages.
      * • Logged in as a student → returns the session.
      * • Logged in as an admin  → redirect to the admin portal.
-     * • Not logged in          → redirect to the student login.
+     * • Anyone else (not logged in, or still pending) → student login.
      */
     async function guardStudent() {
       const s = await getSession();
       if (s && s.role === 'student') return s;
-      redirect(s ? 'adminPortal' : 'studentLogin');
+      redirect(s && s.role === 'admin' ? 'adminPortal' : 'studentLogin');
       return null;
     }
 
@@ -193,12 +233,12 @@ const Auth = (function () {
      * Guard for ADMIN pages.
      * • Logged in as an admin  → returns the session.
      * • Logged in as a student → redirect to the student portal.
-     * • Not logged in          → redirect to the admin login.
+     * • Anyone else (not logged in, or still pending) → admin login.
      */
     async function guardAdmin() {
       const s = await getSession();
       if (s && s.role === 'admin') return s;
-      redirect(s ? 'studentPortal' : 'adminLogin');
+      redirect(s && s.role === 'student' ? 'studentPortal' : 'adminLogin');
       return null;
     }
 
@@ -255,6 +295,7 @@ const Auth = (function () {
       getAdmin,
       loginAsStudent,
       loginAsAdmin,
+      signUpStudent,
       logoutStudent,
       logoutAdmin,
       guardStudent,
