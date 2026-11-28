@@ -7,6 +7,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">  <link rel="stylesheet" href="../assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="../assets/js/supabase-config.js"></script>
+<script src="../assets/js/models.js"></script>
+<script src="../assets/js/db.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script>
+  // Hide the page until we know a student is logged in — everyone else is redirected
+  Auth.getInstance().protectPage('student');
+</script>
 </head>
 <body>
 
@@ -54,7 +63,7 @@
         <p class="view-kicker">dashboard</p>
         <h1 class="view-title" id="welcomeHeading">Welcome back</h1>
       </div>
-      <p class="demo-note">Demo portal &mdash; reachable by anyone who visits login, since there's no real backend checking enrollment yet.</p>
+      <p class="demo-note">Your RSVPs, groups, and best quiz score are saved to your account.</p>
 
       <div class="stats" id="dashStats"></div>
 
@@ -120,20 +129,12 @@
   </main>
 </div>
 
-<script src="../assets/js/auth.js"></script>
-<script src="../assets/js/models.js"></script>
 <script src="../assets/js/utils.js"></script>
+<script src="../assets/js/modal.js"></script>
 <script src="../assets/js/logout.js"></script>
 <script>
-  // ---- Session guard (redirects if wrong role or not logged in) ----
   // Singleton pattern: Auth.getInstance() always returns the same auth object
   const auth = Auth.getInstance();
-  const session = auth.guardStudent();
-  if (session) {
-    document.getElementById('studentTag').textContent = session.name;
-    document.getElementById('avatarInitial').textContent = session.name.charAt(0).toUpperCase();
-    document.getElementById('welcomeHeading').textContent = 'Welcome back, ' + session.name;
-  }
 
   // Shared "Log out?" dialog from logout.js
   bindLogoutButtons('student', ['logoutBtn', 'sidebarLogoutBtn']);
@@ -159,46 +160,74 @@
     btn.addEventListener('click', () => showView(btn.dataset.jump));
   });
 
-  // ---- Events (array of objects built by the createEvent factory) ----
-  const events = [
-    createEvent("Hackathon Weekend", "Sep 20", "Academic"),
-    createEvent("Career Fair", "Nov 18", "Academic"),
-    createEvent("Foundation Day", "Nov 2", "Holiday")
-  ];
+  // Shows a database error in a dialog
+  function showError(action, err){
+    console.error(err);
+    Modal.detail('Something went wrong', 'error', [
+      { label: 'While trying to', value: action },
+      { label: 'Details', value: err && err.message ? err.message : String(err) }
+    ]);
+  }
 
+  // ---- Data from the database (filled in by loadAll) ----
+  let events = [];       // built by the createEvent factory
+  let myRsvpIds = [];    // ids of the events this student is going to
+  let groups = [];       // built by the createGroup factory
+  let bestQuiz = null;   // { score, total } of the best quiz attempt, or null
+
+  // ---- Events + RSVP ----
   const eventList = document.getElementById('eventList');
-  events.forEach((ev, i) => {
-    const row = document.createElement('div');
-    row.className = 'event-row';
-    row.innerHTML = `
-      <div>
-        <div class="ev-title">${escapeHtml(ev.title)}</div>
-        <div class="ev-date">${escapeHtml(ev.label())}</div>
-      </div>
-      <button class="rsvp-btn" id="rsvp-${i}">I'm going</button>
-    `;
-    eventList.appendChild(row);
-  });
 
-  eventList.addEventListener('click', function(e){
-    if (e.target.classList.contains('rsvp-btn')) {
-      const going = e.target.classList.toggle('going');
-      e.target.textContent = going ? "You're going" : "I'm going";
-      updateDashStats();
+  function renderEvents(){
+    if (events.length === 0) {
+      showMessage(eventList, 'No upcoming events.');
+      return;
     }
+    eventList.innerHTML = '';
+    events.forEach((ev, i) => {
+      const going = myRsvpIds.includes(ev.id);
+      const row = document.createElement('div');
+      row.className = 'event-row';
+      row.innerHTML = `
+        <div>
+          <div class="ev-title">${escapeHtml(ev.title)}</div>
+          <div class="ev-date">${escapeHtml(ev.label())}</div>
+        </div>
+        <button class="rsvp-btn${going ? ' going' : ''}" data-index="${i}">${going ? "You're going" : "I'm going"}</button>
+      `;
+      eventList.appendChild(row);
+    });
+  }
+
+  eventList.addEventListener('click', async function(e){
+    if (!e.target.classList.contains('rsvp-btn')) return;
+    const ev = events[Number(e.target.dataset.index)];
+
+    e.target.disabled = true;
+    try {
+      if (myRsvpIds.includes(ev.id)) {
+        await Db.removeRsvp(ev.id);
+        myRsvpIds = myRsvpIds.filter(id => id !== ev.id);
+      } else {
+        await Db.addRsvp(ev.id);
+        myRsvpIds.push(ev.id);
+      }
+    } catch (err) {
+      showError('update your RSVP', err);
+    }
+    renderEvents();
+    updateDashStats();
   });
 
-  // ---- Groups (built by the createGroup factory; join() updates the count) ----
-  const groups = [
-    createGroup("BSCS Study Group", "Computer Science", 24),
-    createGroup("Web Dev Circle", "Web Development", 15),
-    createGroup("Data Science Club", "Data Science", 19),
-    createGroup("Robotics & Embedded Group", "Computer Engineering", 12)
-  ];
-
+  // ---- Groups (join() on the factory object updates the count on screen;
+  //      a database trigger updates the saved count) ----
   const groupList = document.getElementById('groupList');
 
   function renderGroups(){
+    if (groups.length === 0) {
+      showMessage(groupList, 'No groups yet.');
+      return;
+    }
     groupList.innerHTML = '';
     groups.forEach((g, i) => {
       const card = document.createElement('div');
@@ -215,33 +244,78 @@
     });
   }
 
-  groupList.addEventListener('click', function(e){
-    if (e.target.classList.contains('join-btn') && !e.target.classList.contains('joined')) {
-      const index = Number(e.target.dataset.index);
-      groups[index].join();
-      renderGroups();
-      updateDashStats();
+  groupList.addEventListener('click', async function(e){
+    if (!e.target.classList.contains('join-btn') || e.target.classList.contains('joined')) return;
+    const group = groups[Number(e.target.dataset.index)];
+
+    e.target.disabled = true;
+    try {
+      await Db.joinGroup(group.id);
+      group.join();
+    } catch (err) {
+      showError('join the group', err);
     }
+    renderGroups();
+    updateDashStats();
   });
 
-  renderGroups();
-
-  // ---- Dashboard stats (derived from the arrays above) ----
+  // ---- Dashboard stats (derived from the data above) ----
   function updateDashStats(){
-    const goingCount = document.querySelectorAll('.rsvp-btn.going').length;
+    const goingCount = myRsvpIds.length;
     const joinedCount = groups.filter(g => g.joined).length;
     const courseCount = document.querySelectorAll('.tutorial-card').length;
+    const bestText = bestQuiz ? `${bestQuiz.score}/${bestQuiz.total}` : '—';
     document.getElementById('dashStats').innerHTML = `
       <div class="stat-card"><div class="num">${courseCount}</div><div class="label">courses available</div></div>
       <div class="stat-card"><div class="num">${goingCount}</div><div class="label">events you're going to</div></div>
       <div class="stat-card"><div class="num">${joinedCount}</div><div class="label">groups joined</div></div>
+      <div class="stat-card"><div class="num">${bestText}</div><div class="label">best quiz score</div></div>
     `;
   }
 
-  updateDashStats();
+  // ---- Load everything from the database ----
+  async function loadAll(){
+    showMessage(eventList, 'Loading events…');
+    showMessage(groupList, 'Loading groups…');
+    try {
+      let myGroupIds;
+      // Promise.all runs the five requests at the same time
+      [events, myRsvpIds, groups, myGroupIds, bestQuiz] = await Promise.all([
+        Db.getEvents(),
+        Db.getMyRsvpEventIds(),
+        Db.getGroups(),
+        Db.getMyGroupIds(),
+        Db.getMyBestQuizScore()
+      ]);
+      // Mark the groups this student already belongs to
+      groups.forEach(g => { g.joined = myGroupIds.includes(g.id); });
+    } catch (err) {
+      showMessage(eventList, 'Could not load events. Please refresh the page.');
+      showMessage(groupList, 'Could not load groups. Please refresh the page.');
+      showError('load your portal', err);
+      return;
+    }
+    renderEvents();
+    renderGroups();
+    updateDashStats();
+  }
+
+  async function init(){
+    // Waits for the login check that started in <head>
+    const session = await auth.protectPage('student');
+    if (!session) return;   // not a student: already being redirected
+
+    document.getElementById('studentTag').textContent = session.name;
+    document.getElementById('avatarInitial').textContent = session.name.charAt(0).toUpperCase();
+    document.getElementById('welcomeHeading').textContent = 'Welcome back, ' + session.name;
+
+    updateDashStats();
+    await loadAll();
+  }
+
+  init();
 </script>
 
-<script src="../assets/js/modal.js"></script>
 <script src="../assets/js/tech-bg.js"></script>
 </body>
 </html>

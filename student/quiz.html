@@ -8,10 +8,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="../assets/js/supabase-config.js"></script>
+<script src="../assets/js/models.js"></script>
+<script src="../assets/js/db.js"></script>
 <script src="../assets/js/auth.js"></script>
 <script>
-  // Only logged-in students may see this page — everyone else is redirected
-  Auth.getInstance().guardStudent();
+  // Hide the page until we know a student is logged in — everyone else is redirected
+  Auth.getInstance().protectPage('student');
 </script>
 </head>
 <body>
@@ -71,7 +75,7 @@
       <p class="kicker">quiz</p>
       <h1 style="max-width:none;">Test what you know</h1>
       <p class="pg-sub" style="color:var(--muted);max-width:60ch;margin:14px 0 0;font-size:15.5px;">Ten questions covering variables, data types, functions, arrays, objects, factories, and singletons.</p>
-      <p class="quiz-score">Score: <strong id="scoreValue">0</strong>/<span id="scoreTotal">10</span></p>
+      <p class="quiz-score">Score: <strong id="scoreValue">0</strong>/<span id="scoreTotal">10</span><span class="save-status" id="saveStatus"></span></p>
     </section>
 
     <div class="quiz-list" id="quizList"></div>
@@ -164,7 +168,9 @@
   ];
 
   let score = 0;
+  let attemptSaved = false;   // each finished attempt is saved once
   const list = document.getElementById('quizList');
+  const saveStatus = document.getElementById('saveStatus');
   const scoreValue = document.getElementById('scoreValue');
   const restartBtn = document.getElementById('restartBtn');
   document.getElementById('scoreTotal').textContent = questions.length;
@@ -225,11 +231,32 @@
     const answeredQuestions = list.querySelectorAll('.q-explain.show').length;
     if (answeredQuestions === questions.length) {
       restartBtn.classList.add('show');
+      saveAttempt();
+    }
+  }
+
+  // Saves the finished attempt to the database (quiz_attempts table);
+  // the portal shows the student's best score
+  async function saveAttempt(){
+    if (attemptSaved) return;
+    attemptSaved = true;
+    saveStatus.classList.remove('error');
+    saveStatus.textContent = 'Saving…';
+    try {
+      await Db.saveQuizAttempt(score, questions.length);
+      saveStatus.textContent = '✓ Saved to your portal';
+    } catch (err) {
+      console.error(err);
+      attemptSaved = false;
+      saveStatus.classList.add('error');
+      saveStatus.textContent = 'Could not save your score';
     }
   }
 
   restartBtn.addEventListener('click', () => {
     score = 0;
+    attemptSaved = false;
+    saveStatus.textContent = '';
     scoreValue.textContent = 0;
     restartBtn.classList.remove('show');
     render();

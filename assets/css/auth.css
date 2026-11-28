@@ -93,6 +93,26 @@
   display: block;
 }
 
+/* Result line under a form (success / error) — set by showFormStatus() in utils.js */
+.form-status {
+  display: none;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.form-status.show {
+  display: block;
+}
+
+.form-status.success {
+  color: var(--green);
+}
+
+.form-status.error {
+  color: var(--coral);
+}
+
 /* Submit Buttons */
 .login-btn {
   width: 100%;

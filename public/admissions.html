@@ -44,14 +44,11 @@
       <div class="field">
         <label>program</label>
         <select id="fProgram">
-          <option value="0">BS Computer Science &mdash; 4 years</option>
-          <option value="1">BS Information Technology &mdash; 4 years</option>
-          <option value="2">BS Data Science &mdash; 4 years</option>
-          <option value="3">Diploma in Web Development &mdash; 2 years</option>
-          <option value="4">BS Computer Engineering &mdash; 5 years</option>
+          <option>Loading programs…</option>
         </select>
       </div>
       <button type="submit" class="send-btn">Submit application &#9656;</button>
+      <p class="form-status" id="admitStatus" role="status"></p>
     </form>
   </div>
 
@@ -64,20 +61,26 @@
 
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="../assets/js/supabase-config.js"></script>
 <script src="../assets/js/models.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/db.js"></script>
 <script>
-  // Factory pattern: every program is built by createProgram() from models.js
-  const programs = [
-    createProgram({ name: "BS Computer Science", years: 4, perYear: 65000 }),
-    createProgram({ name: "BS Information Technology", years: 4, perYear: 60000 }),
-    createProgram({ name: "BS Data Science", years: 4, perYear: 68000 }),
-    createProgram({ name: "Diploma in Web Development", years: 2, perYear: 55000 }),
-    createProgram({ name: "BS Computer Engineering", dept: "Engineering", years: 5, perYear: 72000 })
-  ];
+  // Programs come from the database. Db.getPrograms() builds each one with the
+  // createProgram factory (Factory pattern), so they have totalTuition().
+  let programs = [];
 
+  const form = document.getElementById('admitForm');
   const select = document.getElementById('fProgram');
   const totalEl = document.getElementById('totalEstimate');
   const detailEl = document.getElementById('estimateDetail');
+  const nameInput = document.getElementById('fName');
+  const emailInput = document.getElementById('fEmail');
+  const nameError = document.getElementById('nameError');
+  const emailError = document.getElementById('emailError');
+  const admitStatus = document.getElementById('admitStatus');
+  const submitBtn = form.querySelector('button[type="submit"]');
 
   function formatPeso(n){
     return '₱' + n.toLocaleString('en-US');
@@ -95,20 +98,36 @@
     detailEl.textContent = `${program.name} · ${program.years} years at ${formatPeso(program.perYear)} per year`;
   }
 
-  select.addEventListener('change', updateEstimate);
-  updateEstimate();
+  // One <option> per program; its value is the program's position in the array
+  function fillProgramSelect(){
+    select.innerHTML = programs.map((p, i) =>
+      `<option value="${i}">${escapeHtml(p.name)} &mdash; ${p.years} years</option>`
+    ).join('');
+  }
 
-  const form = document.getElementById('admitForm');
-  const nameInput = document.getElementById('fName');
-  const emailInput = document.getElementById('fEmail');
-  const nameError = document.getElementById('nameError');
-  const emailError = document.getElementById('emailError');
+  select.addEventListener('change', updateEstimate);
+
+  async function loadPrograms(){
+    select.disabled = true;
+    submitBtn.disabled = true;
+    detailEl.textContent = 'Loading programs…';
+    try {
+      programs = await Db.getPrograms();
+      fillProgramSelect();
+      updateEstimate();
+      select.disabled = false;
+      submitBtn.disabled = false;
+    } catch (err) {
+      console.error(err);
+      detailEl.textContent = 'Could not load programs. Please refresh the page.';
+    }
+  }
 
   function isValidEmail(value){
     return typeof value === 'string' && value.includes('@') && value.includes('.');
   }
 
-  form.addEventListener('submit', function(e){
+  form.addEventListener('submit', async function(e){
     e.preventDefault();
     let valid = true;
 
@@ -128,17 +147,29 @@
 
     if (!valid) return;
 
-    const { program, total } = calculateTuition(Number(select.value));
-    const subject = encodeURIComponent('Application — ' + program.name);
-    const body = encodeURIComponent(
-      'Name: ' + nameInput.value + '\n' +
-      'Email: ' + emailInput.value + '\n' +
-      'Program: ' + program.name + '\n' +
-      'Estimated tuition: ' + formatPeso(total)
-    );
-    // Placeholder inbox for this fictional school (replaced by Supabase in ticket S-09)
-    window.location.href = 'mailto:admissions@markinstitute.edu?subject=' + subject + '&body=' + body;
+    const { program } = calculateTuition(Number(select.value));
+    const name = nameInput.value.trim();
+
+    showFormStatus(admitStatus, '');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting…';
+
+    try {
+      // Saved to the applications table; admins review it in the admin portal
+      await Db.submitApplication(name, emailInput.value.trim(), program.id);
+      showFormStatus(admitStatus, `Thanks, ${name}! Your application for ${program.name} was received. We'll email you about the next steps.`, 'success');
+      form.reset();
+      updateEstimate();
+    } catch (err) {
+      console.error(err);
+      showFormStatus(admitStatus, 'Sorry, your application could not be sent. Please try again.', 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = 'Submit application &#9656;';
+    }
   });
+
+  loadPrograms();
 </script>
 
 <script src="../assets/js/nav.js"></script>

@@ -33,16 +33,17 @@
     <div class="login-card">
       <form id="loginForm">
         <div class="field">
-          <label>student email</label>
+          <label for="loginEmail">student email</label>
           <input type="text" id="loginEmail" placeholder="you@mark.edu">
-          <p class="error-text" id="emailError">Please enter your student email.</p>
+          <p class="error-text" id="emailError">Please enter a valid email address.</p>
         </div>
         <div class="field">
-          <label>password</label>
-          <input type="password" id="loginPassword" placeholder="Enter any password">
+          <label for="loginPassword">password</label>
+          <input type="password" id="loginPassword" placeholder="Your password">
           <p class="error-text" id="passwordError">Please enter a password.</p>
         </div>
         <button type="submit" class="login-btn">Log in &#9656;</button>
+        <p class="form-status" id="loginStatus" role="alert"></p>
       </form>
     </div>
 
@@ -52,11 +53,17 @@
   <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+  <script src="../assets/js/supabase-config.js"></script>
+  <script src="../assets/js/models.js"></script>
+  <script src="../assets/js/db.js"></script>
   <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/utils.js"></script>
   <script>
-    // Guard: if already logged in as student, skip straight to portal
     // Singleton pattern: Auth.getInstance() always returns the same auth object
     const auth = Auth.getInstance();
+
+    // Already logged in as a student? Skip straight to the portal.
     auth.guardLogin('student');
 
     const form = document.getElementById('loginForm');
@@ -64,19 +71,25 @@
     const passwordInput = document.getElementById('loginPassword');
     const emailError = document.getElementById('emailError');
     const passwordError = document.getElementById('passwordError');
+    const loginStatus = document.getElementById('loginStatus');
+    const submitBtn = form.querySelector('button[type="submit"]');
 
-    form.addEventListener('submit', function (e) {
+    function isValidEmail(value){
+      return value.includes('@') && value.includes('.');
+    }
+
+    form.addEventListener('submit', async function (e) {
       e.preventDefault();
       let valid = true;
 
-      if (emailInput.value.trim() === '') {
+      if (!isValidEmail(emailInput.value.trim())) {
         emailError.classList.add('show');
         valid = false;
       } else {
         emailError.classList.remove('show');
       }
 
-      if (passwordInput.value.trim() === '') {
+      if (passwordInput.value === '') {
         passwordError.classList.add('show');
         valid = false;
       } else {
@@ -85,9 +98,18 @@
 
       if (!valid) return;
 
-      // auth.loginAsStudent handles everything:
-      // clears admin session, saves student session, redirects to portal
-      auth.loginAsStudent(emailInput.value.trim());
+      showFormStatus(loginStatus, '');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Logging in…';
+
+      try {
+        // Checks the password with Supabase, checks the role, then redirects
+        await auth.loginAsStudent(emailInput.value, passwordInput.value);
+      } catch (err) {
+        showFormStatus(loginStatus, err.message, 'error');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = 'Log in &#9656;';
+      }
     });
   </script>
 

@@ -26,3 +26,26 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+/**
+ * Replaces a list's contents with one short message, e.g. while data
+ * is loading or when it failed to load.
+ *
+ *   showMessage(list, 'Loading events…');
+ */
+function showMessage(container, text) {
+  container.innerHTML = `<p class="empty-state">${escapeHtml(text)}</p>`;
+}
+
+/**
+ * Shows a success or error line under a form.
+ *   showFormStatus(statusEl, 'Message sent!', 'success');
+ *   showFormStatus(statusEl, 'Could not send.', 'error');
+ *   showFormStatus(statusEl, '');   // hide it
+ */
+function showFormStatus(element, text, type = 'success') {
+  element.textContent = text;
+  element.classList.toggle('show', text !== '');
+  element.classList.toggle('success', type === 'success');
+  element.classList.toggle('error', type === 'error');
+}

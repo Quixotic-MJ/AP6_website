@@ -205,6 +205,16 @@ section.topic {
   color: var(--yellow);
 }
 
+/* "Score saved" note next to the quiz score */
+.save-status {
+  margin-left: 10px;
+  color: var(--green);
+}
+
+.save-status.error {
+  color: var(--coral);
+}
+
 .quiz-list {
   padding: 32px 56px 20px;
   display: flex;

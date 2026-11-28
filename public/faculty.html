@@ -37,18 +37,15 @@
 
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="../assets/js/supabase-config.js"></script>
 <script src="../assets/js/models.js"></script>
 <script src="../assets/js/utils.js"></script>
+<script src="../assets/js/db.js"></script>
 <script>
-  // Factory pattern: every faculty member is built by createFaculty() from models.js
-  const faculty = [
-    createFaculty("Dr. Elena Cruz", "Dean, College of Computing", "elena.cruz@mark.edu", "Computing"),
-    createFaculty("Prof. Marcus Reyes", "Software Engineering", "marcus.reyes@mark.edu", "Computing"),
-    createFaculty("Dr. Priya Santos", "Data Science", "priya.santos@mark.edu", "Computing"),
-    createFaculty("Prof. James Uy", "Computer Engineering", "james.uy@mark.edu", "Engineering"),
-    createFaculty("Dr. Lena Fields", "Cybersecurity", "lena.fields@mark.edu", "Computing"),
-    createFaculty("Prof. Noah Dizon", "Web Development", "noah.dizon@mark.edu", "Computing")
-  ];
+  // Faculty come from the database. Db.getFaculty() builds each one with the
+  // createFaculty factory (Factory pattern), so they have matches().
+  let faculty = [];
 
   const list = document.getElementById('facultyList');
   const input = document.getElementById('searchInput');
@@ -59,7 +56,7 @@
 
     list.innerHTML = '';
     if (results.length === 0) {
-      list.innerHTML = '<p class="empty-state">No faculty match that search.</p>';
+      showMessage(list, 'No faculty match that search.');
     } else {
       results.forEach(f => {
         const card = document.createElement('div');
@@ -78,7 +75,20 @@
   }
 
   input.addEventListener('input', () => render(input.value));
-  render('');
+
+  async function loadFaculty(){
+    showMessage(list, 'Loading faculty…');
+    count.textContent = '';
+    try {
+      faculty = await Db.getFaculty();
+      render(input.value);
+    } catch (err) {
+      console.error(err);
+      showMessage(list, 'Could not load the faculty directory. Please refresh the page.');
+    }
+  }
+
+  loadFaculty();
 </script>
 
 <script src="../assets/js/nav.js"></script>

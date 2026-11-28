@@ -30,6 +30,8 @@ AP6/
 │   ├── playground.html         # Interactive In-Browser JS Sandbox
 │   └── quiz.html               # 8-Question Knowledge Check
 │
+├── supabase/                   # 🗄️ Database: schema.sql (tables + security rules), seed.sql (starter data)
+│
 ├── admin/                      # 🛡️ Staff & Administration Zone
 │   ├── admin-login.html        # Secure Staff Login
 │   └── admin-portal.html       # Admissions CRM, Event & Faculty Manager
@@ -50,7 +52,9 @@ AP6/
     │   ├── auth.css            # Shared Login Forms, Validation & Switch Cards
     │   └── pages.css           # Public Marketing Pages, Cards & Grids
     ├── js/
-    │   ├── auth.js             # Login & session management (Singleton pattern)
+    │   ├── auth.js             # Login & session management with Supabase Auth (Singleton pattern)
+    │   ├── db.js               # All Supabase queries, Db.getInstance() (Singleton pattern)
+    │   ├── supabase-config.js  # Supabase project URL + publishable key
     │   ├── models.js           # Data factories: createEvent, createProgram, createFaculty… (Factory pattern)
     │   ├── nav.js              # Centralized Navigation Bar (auto-paths across public, student, admin)
     │   ├── modal.js            # Reusable Dialog Controller

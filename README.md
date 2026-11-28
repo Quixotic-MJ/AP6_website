@@ -5,7 +5,7 @@ It has a public site (home, programs, faculty, admissions, events, contact), a s
 
 ## How to run
 
-Open `index.html` in a browser, or serve the folder locally:
+Serve the folder locally (the pages load data from Supabase, so use a web server rather than opening the files directly):
 
 ```powershell
 python -m http.server 8000
@@ -13,9 +13,11 @@ python -m http.server 8000
 
 Then go to `http://localhost:8000`.
 
-**Demo login:** any email and password works for now (see `TICKETS.md` → S-06 for the planned real login).
-- Student: `student/login.html`
-- Admin: `admin/admin-login.html`
+**Data and login** come from [Supabase](https://supabase.com) (database + authentication):
+- Tables, security rules and starter data: run [supabase/schema.sql](supabase/schema.sql), then [supabase/seed.sql](supabase/seed.sql), in the Supabase SQL Editor.
+- Connection settings: [assets/js/supabase-config.js](assets/js/supabase-config.js) (the public publishable key only).
+- Accounts are created in Supabase → *Authentication → Users*. New accounts are students; an admin is made with the SQL at the bottom of `seed.sql`.
+- Student login: `student/login.html` · Admin login: `admin/admin-login.html`
 
 ## Course topics covered
 
@@ -23,12 +25,12 @@ Where each topic from the course checklist is used in the code. Line numbers are
 
 | # | Topic | Used in the site's code | Taught on the site |
 | :--- | :--- | :--- | :--- |
-| 1 | **Arrays** | [events.html:46](public/events.html#L46) (array of events) · [events.html:59](public/events.html#L59) `filter` · [faculty.html:58](public/faculty.html#L58) `filter` · [quiz.html:224](student/quiz.html#L224) `reduce` · [nav.js:53](assets/js/nav.js#L53) `map` · [admin-portal.html:227](admin/admin-portal.html#L227) `push` · [admin-portal.html:241](admin/admin-portal.html#L241) `splice` | [lessons.html:184](student/lessons.html#L184) · [playground.html:144](student/playground.html#L144) · [quiz.html:104](student/quiz.html#L104) |
-| 2 | **Objects** | [nav.js:12](assets/js/nav.js#L12) `NAV_CONFIG` · [quiz.html:88](student/quiz.html#L88) question objects · [auth.js:92](assets/js/auth.js#L92) session object · [admissions.html:89](public/admissions.html#L89) returning an object · [admissions.html:93](public/admissions.html#L93) destructuring | [lessons.html:210](student/lessons.html#L210) · [playground.html:150](student/playground.html#L150) · [quiz.html:118](student/quiz.html#L118) |
-| 3 | **Functions** | [admissions.html:82](public/admissions.html#L82) `formatPeso` · [admissions.html:86](public/admissions.html#L86) `calculateTuition` · [admissions.html:107](public/admissions.html#L107) `isValidEmail` · [logout.js:21](assets/js/logout.js#L21) arrow function · [modal.js:200](assets/js/modal.js#L200) callback parameter | [lessons.html:156](student/lessons.html#L156) · [playground.html:136](student/playground.html#L136) · [quiz.html:125](student/quiz.html#L125) |
-| 4 | **Factory** | [models.js](assets/js/models.js) — [createEvent:26](assets/js/models.js#L26) · [createProgram:48](assets/js/models.js#L48) · [createFaculty:70](assets/js/models.js#L70) · [createApplication:89](assets/js/models.js#L89) · [createGroup:110](assets/js/models.js#L110). Used in [events.html:45](public/events.html#L45) · [faculty.html:43](public/faculty.html#L43) · [programs.html:44](public/programs.html#L44) · [admissions.html:69](public/admissions.html#L69) · [portal.html:193](student/portal.html#L193) · [admin-portal.html:142](admin/admin-portal.html#L142) · [admin-portal.html:227](admin/admin-portal.html#L227) | [lessons.html:237](student/lessons.html#L237) · [playground.html:159](student/playground.html#L159) · [quiz.html:146](student/quiz.html#L146) |
-| 5 | **Variables** (`let` / `const` / `var`) | [auth.js:42](assets/js/auth.js#L42) `let` · [auth.js:48](assets/js/auth.js#L48) `const` · [quiz.html:166](student/quiz.html#L166) `let score` · [tech-bg.js:8](assets/js/tech-bg.js#L8) | [lessons.html:104](student/lessons.html#L104) · [playground.html:125](student/playground.html#L125) · [quiz.html:90](student/quiz.html#L90) |
-| 6 | **Singleton** | [auth.js:39](assets/js/auth.js#L39) `Auth` with a private instance and [getInstance():199](assets/js/auth.js#L199). Used in [login.html:59](student/login.html#L59) · [admin-login.html:69](admin/admin-login.html#L69) · [portal.html:130](student/portal.html#L130) · [admin-portal.html:113](admin/admin-portal.html#L113). `Modal` ([modal.js:12](assets/js/modal.js#L12)) is also a single shared module. | [lessons.html:278](student/lessons.html#L278) · [playground.html:183](student/playground.html#L183) · [quiz.html:158](student/quiz.html#L158) |
+| 1 | **Arrays** | [events.html:50](public/events.html#L50) array of events from the database · [events.html:58](public/events.html#L58) `filter` · [faculty.html:55](public/faculty.html#L55) `filter` · [db.js:130](assets/js/db.js#L130) `map` · [portal.html:188](student/portal.html#L188) `includes` · [portal.html:213](student/portal.html#L213) `push` · [admin-portal.html:281](admin/admin-portal.html#L281) `splice` · [quiz.html:230](student/quiz.html#L230) `reduce` · [admin-portal.html:429](admin/admin-portal.html#L429) array destructuring with `Promise.all` | [lessons.html:188](student/lessons.html#L188) · [playground.html:148](student/playground.html#L148) · [quiz.html:108](student/quiz.html#L108) |
+| 2 | **Objects** | [nav.js:12](assets/js/nav.js#L12) `NAV_CONFIG` · [supabase-config.js:13](assets/js/supabase-config.js#L13) `SUPABASE_CONFIG` · [quiz.html:92](student/quiz.html#L92) question objects · [auth.js:91](assets/js/auth.js#L91) session object · [admissions.html:92](public/admissions.html#L92) returning an object · [admissions.html:96](public/admissions.html#L96) destructuring | [lessons.html:214](student/lessons.html#L214) · [playground.html:154](student/playground.html#L154) · [quiz.html:122](student/quiz.html#L122) |
+| 3 | **Functions** | [admissions.html:85](public/admissions.html#L85) `formatPeso` · [admissions.html:89](public/admissions.html#L89) `calculateTuition` · [admissions.html:126](public/admissions.html#L126) `isValidEmail` · [logout.js:21](assets/js/logout.js#L21) arrow function · [modal.js:200](assets/js/modal.js#L200) callback parameter | [lessons.html:160](student/lessons.html#L160) · [playground.html:140](student/playground.html#L140) · [quiz.html:129](student/quiz.html#L129) |
+| 4 | **Factory** | [models.js](assets/js/models.js) — [createEvent:29](assets/js/models.js#L29) · [createProgram:52](assets/js/models.js#L52) · [createFaculty:75](assets/js/models.js#L75) · [createApplication:95](assets/js/models.js#L95) · [createGroup:117](assets/js/models.js#L117). Every database row is turned into a factory object in db.js: [db.js:86](assets/js/db.js#L86) events · [db.js:138](assets/js/db.js#L138) programs · [db.js:89](assets/js/db.js#L89) faculty · [db.js:200](assets/js/db.js#L200) applications · [db.js:170](assets/js/db.js#L170) groups. Pages then use the factory methods: [events.html:58](public/events.html#L58) `isInCategory()` · [admissions.html:91](public/admissions.html#L91) `totalTuition()` · [portal.html:254](student/portal.html#L254) `join()` · [admin-portal.html:214](admin/admin-portal.html#L214) `enroll()` | [lessons.html:241](student/lessons.html#L241) · [playground.html:163](student/playground.html#L163) · [quiz.html:150](student/quiz.html#L150) |
+| 5 | **Variables** (`let` / `const` / `var`) | [auth.js:44](assets/js/auth.js#L44) `let instance` · [auth.js:82](assets/js/auth.js#L82) `let sessionPromise` · [supabase-config.js:13](assets/js/supabase-config.js#L13) `const` · [quiz.html:170](student/quiz.html#L170) `let score` · [tech-bg.js:8](assets/js/tech-bg.js#L8) | [lessons.html:108](student/lessons.html#L108) · [playground.html:129](student/playground.html#L129) · [quiz.html:94](student/quiz.html#L94) |
+| 6 | **Singleton** | [auth.js:41](assets/js/auth.js#L41) `Auth` with a private instance and [getInstance():269](assets/js/auth.js#L269). Used in [login.html:64](student/login.html#L64) · [admin-login.html:74](admin/admin-login.html#L74) · [portal.html:137](student/portal.html#L137) · [admin-portal.html:130](admin/admin-portal.html#L130). `Db` ([db.js:33](assets/js/db.js#L33)) shares one Supabase connection through [getInstance():46](assets/js/db.js#L46). `Modal` ([modal.js:12](assets/js/modal.js#L12)) is also a single shared module. | [lessons.html:282](student/lessons.html#L282) · [playground.html:187](student/playground.html#L187) · [quiz.html:162](student/quiz.html#L162) |
 
 ## Project structure
 
@@ -38,14 +40,17 @@ AP6/
 ├── public/             # Public pages: home, about, programs, faculty, admissions, events, contact, resources
 ├── student/            # Student zone: login, portal, lessons, playground, quiz
 ├── admin/              # Admin zone: login, portal (applications, events, faculty)
+├── supabase/           # schema.sql (tables + security rules) and seed.sql (starter data)
 └── assets/
     ├── css/            # Stylesheets (style.css imports the rest)
     └── js/
         ├── auth.js     # Login/session — Singleton
+        ├── db.js       # Supabase queries, Db.getInstance() — Singleton
         ├── models.js   # createEvent, createProgram, … — Factory functions
         ├── logout.js   # Shared "Log out?" dialog
         ├── modal.js    # Reusable dialog component
         ├── nav.js      # Shared top navigation
+        ├── supabase-config.js  # Supabase project URL + publishable key
         ├── tech-bg.js  # Animated background
         └── utils.js    # escapeHtml helper
 ```

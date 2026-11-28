@@ -8,6 +8,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="../assets/js/supabase-config.js"></script>
+<script src="../assets/js/models.js"></script>
+<script src="../assets/js/db.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script>
+  // Hide the page until we know an admin is logged in — everyone else is redirected
+  Auth.getInstance().protectPage('admin');
+</script>
 </head>
 <body class="admin-theme">
 
@@ -40,6 +49,7 @@
     <button class="nav-item" data-view="applications"><span class="nav-dot"></span>Applications</button>
     <button class="nav-item" data-view="events"><span class="nav-dot"></span>Manage Events</button>
     <button class="nav-item" data-view="faculty"><span class="nav-dot"></span>Manage Faculty</button>
+    <button class="nav-item" data-view="messages"><span class="nav-dot"></span>Messages</button>
   </aside>
 
   <main>
@@ -50,7 +60,7 @@
         <p class="view-kicker">dashboard</p>
         <h1 class="view-title" id="welcomeHeading">Admin dashboard</h1>
       </div>
-      <p class="demo-note">Demo admin portal &mdash; reachable by anyone who visits admin login. Changes here only exist in this browser tab; nothing is saved to a real database yet.</p>
+      <p class="demo-note">Changes you make here are saved to the database and show up on the public site right away.</p>
       <div class="stats" id="statsRow"></div>
     </section>
 
@@ -71,7 +81,7 @@
       </div>
       <div class="manage-card">
         <div class="field"><label>title</label><input type="text" id="evTitle" placeholder="e.g. Robotics Showcase"></div>
-        <div class="field"><label>date</label><input type="text" id="evDate" placeholder="e.g. Dec 5"></div>
+        <div class="field"><label>date</label><input type="date" id="evDate"></div>
         <div class="field">
           <label>category</label>
           <select id="evCat">
@@ -100,23 +110,24 @@
       <div class="manage-list" id="facultyManageList"></div>
     </section>
 
+    <!-- Messages (from the contact form) -->
+    <section class="view" id="view-messages">
+      <div class="view-header">
+        <p class="view-kicker">messages</p>
+        <h1 class="view-title">Contact messages</h1>
+      </div>
+      <div class="manage-list" id="messageList"></div>
+    </section>
+
   </main>
 </div>
 
-<script src="../assets/js/auth.js"></script>
-<script src="../assets/js/models.js"></script>
 <script src="../assets/js/utils.js"></script>
+<script src="../assets/js/modal.js"></script>
 <script src="../assets/js/logout.js"></script>
 <script>
-  // ---- Session guard (redirects if wrong role or not logged in) ----
   // Singleton pattern: Auth.getInstance() always returns the same auth object
   const auth = Auth.getInstance();
-  const session = auth.guardAdmin();
-  if (session) {
-    document.getElementById('staffTag').textContent = session.name;
-    document.getElementById('avatarInitial').textContent = session.name.charAt(0).toUpperCase();
-    document.getElementById('welcomeHeading').textContent = 'Welcome, ' + session.name;
-  }
 
   // Shared "Log out?" dialog from logout.js
   bindLogoutButtons('admin', ['logoutBtn']);
@@ -138,18 +149,30 @@
     item.addEventListener('click', () => showView(item.dataset.view));
   });
 
-  // ---- Applications (the "Enrolled?" decision from the storyboard) ----
-  // Factory pattern: each application is built by createApplication() from models.js
-  const applications = [
-    createApplication("Juana Dela Cruz", "juana.delacruz@example.com", "BS Computer Science"),
-    createApplication("Miguel Santos", "miguel.santos@example.com", "BS Information Technology"),
-    createApplication("Alyssa Reyes", "alyssa.reyes@example.com", "BS Data Science"),
-    createApplication("Diego Cruz", "diego.cruz@example.com", "Diploma in Web Development")
-  ];
+  // Shows a database error in a dialog
+  function showError(action, err){
+    console.error(err);
+    Modal.detail('Something went wrong', 'error', [
+      { label: 'While trying to', value: action },
+      { label: 'Details', value: err && err.message ? err.message : String(err) }
+    ]);
+  }
 
+  // ---- Data from the database (filled in by loadAll) ----
+  // Db builds each item with a factory from models.js (Factory pattern)
+  let applications = [];
+  let events = [];
+  let faculty = [];
+  let messages = [];
+
+  // ---- Applications (the "Enrolled?" decision from the storyboard) ----
   const appList = document.getElementById('appList');
 
   function renderApplications(){
+    if (applications.length === 0) {
+      showMessage(appList, 'No applications yet.');
+      return;
+    }
     appList.innerHTML = '';
     applications.forEach((app, i) => {
       const row = document.createElement('div');
@@ -179,31 +202,34 @@
     });
   }
 
-  appList.addEventListener('click', function(e){
+  appList.addEventListener('click', async function(e){
     if (!e.target.classList.contains('app-btn')) return;
-    const index = Number(e.target.dataset.index);
-    const action = e.target.dataset.action;
-    if (action === 'enroll') {
-      applications[index].enroll();
-    } else {
-      applications[index].waitlist();
+    const app = applications[Number(e.target.dataset.index)];
+    const newStatus = e.target.dataset.action === 'enroll' ? 'enrolled' : 'waitlisted';
+
+    appList.querySelectorAll('.app-btn').forEach(b => b.disabled = true);
+    try {
+      await Db.updateApplicationStatus(app.id, newStatus);
+      if (newStatus === 'enrolled') {
+        app.enroll();
+      } else {
+        app.waitlist();
+      }
+    } catch (err) {
+      showError('update the application', err);
     }
     renderApplications();
     updateStats();
   });
 
-  renderApplications();
-
   // ---- Manage events ----
-  const events = [
-    createEvent("Freshmen Orientation", "Aug 15", "Academic"),
-    createEvent("Hackathon Weekend", "Sep 20", "Academic"),
-    createEvent("Career Fair", "Nov 18", "Academic")
-  ];
-
   const eventManageList = document.getElementById('eventManageList');
 
   function renderEventManageList(){
+    if (events.length === 0) {
+      showMessage(eventManageList, 'No events yet.');
+      return;
+    }
     eventManageList.innerHTML = '';
     events.forEach((ev, i) => {
       const row = document.createElement('div');
@@ -219,44 +245,58 @@
     });
   }
 
-  document.getElementById('addEventBtn').addEventListener('click', () => {
-    const title = document.getElementById('evTitle').value.trim();
-    const date = document.getElementById('evDate').value.trim();
+  document.getElementById('addEventBtn').addEventListener('click', async (e) => {
+    const titleInput = document.getElementById('evTitle');
+    const dateInput = document.getElementById('evDate');
+    const title = titleInput.value.trim();
+    const date = dateInput.value;          // "2026-12-05" from <input type="date">
     const cat = document.getElementById('evCat').value;
     if (title === '' || date === '') return;
-    events.push(createEvent(title, date, cat));
-    document.getElementById('evTitle').value = '';
-    document.getElementById('evDate').value = '';
-    renderEventManageList();
-    updateStats();
+
+    e.target.disabled = true;
+    try {
+      await Db.addEvent(title, date, cat);
+      events = await Db.getEvents();       // reload so the list stays sorted by date
+      titleInput.value = '';
+      dateInput.value = '';
+      renderEventManageList();
+      updateStats();
+    } catch (err) {
+      showError('add the event', err);
+    } finally {
+      e.target.disabled = false;
+    }
   });
 
   eventManageList.addEventListener('click', (e) => {
     if (!e.target.classList.contains('remove-btn')) return;
     const index = Number(e.target.dataset.index);
+    const ev = events[index];
     Modal.confirm(
       'Remove event?',
-      `"${events[index].title}" will be removed from the events list.`,
-      () => {
-        events.splice(index, 1);
-        renderEventManageList();
-        updateStats();
+      `"${ev.title}" will be removed from the events list.`,
+      async () => {
+        try {
+          await Db.removeEvent(ev.id);
+          events.splice(index, 1);
+          renderEventManageList();
+          updateStats();
+        } catch (err) {
+          showError('remove the event', err);
+        }
       },
       { confirmLabel: 'Remove', danger: true, kicker: 'confirm action' }
     );
   });
 
-  renderEventManageList();
-
   // ---- Manage faculty ----
-  const faculty = [
-    createFaculty("Dr. Elena Cruz", "Dean, College of Computing", "elena.cruz@markinstitute.edu"),
-    createFaculty("Prof. Marcus Reyes", "Software Engineering", "marcus.reyes@markinstitute.edu")
-  ];
-
   const facultyManageList = document.getElementById('facultyManageList');
 
   function renderFacultyManageList(){
+    if (faculty.length === 0) {
+      showMessage(facultyManageList, 'No faculty yet.');
+      return;
+    }
     facultyManageList.innerHTML = '';
     faculty.forEach((f, i) => {
       const row = document.createElement('div');
@@ -272,35 +312,97 @@
     });
   }
 
-  document.getElementById('addFacultyBtn').addEventListener('click', () => {
-    const name = document.getElementById('facName').value.trim();
-    const role = document.getElementById('facRole').value.trim();
-    const email = document.getElementById('facEmail').value.trim();
+  document.getElementById('addFacultyBtn').addEventListener('click', async (e) => {
+    const nameInput = document.getElementById('facName');
+    const roleInput = document.getElementById('facRole');
+    const emailInput = document.getElementById('facEmail');
+    const name = nameInput.value.trim();
+    const role = roleInput.value.trim();
+    const email = emailInput.value.trim();
     if (name === '' || role === '') return;
-    faculty.push(createFaculty(name, role, email));
-    document.getElementById('facName').value = '';
-    document.getElementById('facRole').value = '';
-    document.getElementById('facEmail').value = '';
-    renderFacultyManageList();
-    updateStats();
+
+    e.target.disabled = true;
+    try {
+      const member = await Db.addFaculty(name, role, email);
+      faculty.push(member);
+      nameInput.value = '';
+      roleInput.value = '';
+      emailInput.value = '';
+      renderFacultyManageList();
+      updateStats();
+    } catch (err) {
+      showError('add the faculty member', err);
+    } finally {
+      e.target.disabled = false;
+    }
   });
 
   facultyManageList.addEventListener('click', (e) => {
     if (!e.target.classList.contains('remove-btn')) return;
     const index = Number(e.target.dataset.index);
+    const member = faculty[index];
     Modal.confirm(
       'Remove faculty member?',
-      `${faculty[index].name} will be removed from the faculty list.`,
-      () => {
-        faculty.splice(index, 1);
-        renderFacultyManageList();
-        updateStats();
+      `${member.name} will be removed from the faculty list.`,
+      async () => {
+        try {
+          await Db.removeFaculty(member.id);
+          faculty.splice(index, 1);
+          renderFacultyManageList();
+          updateStats();
+        } catch (err) {
+          showError('remove the faculty member', err);
+        }
       },
       { confirmLabel: 'Remove', danger: true, kicker: 'confirm action' }
     );
   });
 
-  renderFacultyManageList();
+  // ---- Messages inbox (from the contact form) ----
+  const messageList = document.getElementById('messageList');
+
+  function renderMessages(){
+    if (messages.length === 0) {
+      showMessage(messageList, 'No messages yet.');
+      return;
+    }
+    messageList.innerHTML = '';
+    messages.forEach((msg, i) => {
+      const from = msg.email ? `${escapeHtml(msg.name)} &middot; ${escapeHtml(msg.email)}` : escapeHtml(msg.name);
+      const row = document.createElement('div');
+      row.className = 'manage-row';
+      row.innerHTML = `
+        <div>
+          <div class="m-title">${escapeHtml(msg.subject)}</div>
+          <div class="m-sub">${from} &middot; ${escapeHtml(msg.sentAt)}</div>
+          <div class="m-body">${escapeHtml(msg.body)}</div>
+        </div>
+        <button class="remove-btn" data-index="${i}">Delete</button>
+      `;
+      messageList.appendChild(row);
+    });
+  }
+
+  messageList.addEventListener('click', (e) => {
+    if (!e.target.classList.contains('remove-btn')) return;
+    const index = Number(e.target.dataset.index);
+    const msg = messages[index];
+    Modal.confirm(
+      'Delete message?',
+      `The message "${msg.subject}" from ${msg.name} will be deleted.`,
+      async () => {
+        try {
+          await Db.removeMessage(msg.id);
+          messages.splice(index, 1);
+          renderMessages();
+          updateStats();
+        } catch (err) {
+          showError('delete the message', err);
+        }
+      },
+      { confirmLabel: 'Delete', danger: true, kicker: 'confirm action' }
+    );
+  });
 
   // ---- Stats row (derived from the arrays above) ----
   const statsRow = document.getElementById('statsRow');
@@ -313,13 +415,51 @@
       <div class="stat-card"><div class="num">${enrolled}</div><div class="label">enrolled</div></div>
       <div class="stat-card"><div class="num">${events.length}</div><div class="label">events</div></div>
       <div class="stat-card"><div class="num">${faculty.length}</div><div class="label">faculty</div></div>
+      <div class="stat-card"><div class="num">${messages.length}</div><div class="label">messages</div></div>
     `;
   }
 
-  updateStats();
+  // ---- Load everything from the database ----
+  const allLists = [appList, eventManageList, facultyManageList, messageList];
+
+  async function loadAll(){
+    allLists.forEach(list => showMessage(list, 'Loading…'));
+    try {
+      // Promise.all runs the four requests at the same time
+      [applications, events, faculty, messages] = await Promise.all([
+        Db.getApplications(),
+        Db.getEvents(),
+        Db.getFaculty(),
+        Db.getMessages()
+      ]);
+    } catch (err) {
+      allLists.forEach(list => showMessage(list, 'Could not load data. Please refresh the page.'));
+      showError('load the admin data', err);
+      return;
+    }
+    renderApplications();
+    renderEventManageList();
+    renderFacultyManageList();
+    renderMessages();
+    updateStats();
+  }
+
+  async function init(){
+    // Waits for the login check that started in <head>
+    const session = await auth.protectPage('admin');
+    if (!session) return;   // not an admin: already being redirected
+
+    document.getElementById('staffTag').textContent = session.name;
+    document.getElementById('avatarInitial').textContent = session.name.charAt(0).toUpperCase();
+    document.getElementById('welcomeHeading').textContent = 'Welcome, ' + session.name;
+
+    updateStats();
+    await loadAll();
+  }
+
+  init();
 </script>
 
-<script src="../assets/js/modal.js"></script>
 <script src="../assets/js/tech-bg.js"></script>
 </body>
 </html>

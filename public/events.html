@@ -39,24 +39,27 @@
 
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="../assets/js/supabase-config.js"></script>
 <script src="../assets/js/models.js"></script>
 <script src="../assets/js/utils.js"></script>
+<script src="../assets/js/db.js"></script>
 <script>
-  // Factory pattern: every event is built by createEvent() from models.js
-  const events = [
-    createEvent("Freshmen Orientation", "Aug 15", "Academic"),
-    createEvent("Hackathon Weekend", "Sep 20", "Academic"),
-    createEvent("Intramurals Basketball Finals", "Oct 5", "Sports"),
-    createEvent("Foundation Day", "Nov 2", "Holiday"),
-    createEvent("Career Fair", "Nov 18", "Academic"),
-    createEvent("Semestral Break", "Dec 20", "Holiday")
-  ];
+  // Events come from the database. Db.getEvents() builds each one with the
+  // createEvent factory (Factory pattern), so they have isInCategory() and label().
+  let events = [];
+  let currentCat = 'all';
 
   const list = document.getElementById('eventList');
   const buttons = document.querySelectorAll('.filter-btn');
 
   function render(cat){
+    currentCat = cat;
     const filtered = events.filter(e => e.isInCategory(cat));
+    if (filtered.length === 0) {
+      showMessage(list, 'No events in this category yet.');
+      return;
+    }
     list.innerHTML = '';
     filtered.forEach(e => {
       const row = document.createElement('div');
@@ -80,7 +83,18 @@
     });
   });
 
-  render('all');
+  async function loadEvents(){
+    showMessage(list, 'Loading events…');
+    try {
+      events = await Db.getEvents();
+      render(currentCat);
+    } catch (err) {
+      console.error(err);
+      showMessage(list, 'Could not load events. Please refresh the page.');
+    }
+  }
+
+  loadEvents();
 </script>
 
 <script src="../assets/js/nav.js"></script>

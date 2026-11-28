@@ -38,24 +38,28 @@
 
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="../assets/js/supabase-config.js"></script>
 <script src="../assets/js/models.js"></script>
 <script src="../assets/js/utils.js"></script>
+<script src="../assets/js/db.js"></script>
 <script>
-  // Factory pattern: every program is built by createProgram() from models.js
-  const programs = [
-    createProgram({ name: "BS Computer Science", track: "Software Engineering Track", dept: "Computing", years: 4, desc: "Algorithms, software design, and full-stack development." }),
-    createProgram({ name: "BS Information Technology", track: "Network & Systems Track", dept: "Computing", years: 4, desc: "Infrastructure, systems administration, and IT support." }),
-    createProgram({ name: "BS Data Science", track: "Analytics Track", dept: "Computing", years: 4, desc: "Statistics, machine learning, and data-driven decision making." }),
-    createProgram({ name: "Diploma in Web Development", track: "Front-End & Back-End Track", dept: "Computing", years: 2, desc: "A fast-track program focused on building real websites and apps." }),
-    createProgram({ name: "BS Computer Engineering", track: "Embedded Systems Track", dept: "Engineering", years: 5, desc: "Hardware, embedded programming, and systems integration." })
-  ];
+  // Programs come from the database. Db.getPrograms() builds each one with the
+  // createProgram factory (Factory pattern), so they have isInDept().
+  let programs = [];
+  let currentDept = 'all';
 
   const grid = document.getElementById('programGrid');
   const buttons = document.querySelectorAll('.filter-btn');
 
   function render(dept){
-    grid.innerHTML = '';
+    currentDept = dept;
     const filtered = programs.filter(p => p.isInDept(dept));
+    if (filtered.length === 0) {
+      showMessage(grid, 'No programs in this department yet.');
+      return;
+    }
+    grid.innerHTML = '';
     filtered.forEach(p => {
       const card = document.createElement('div');
       card.className = 'program-card';
@@ -77,7 +81,18 @@
     });
   });
 
-  render('all');
+  async function loadPrograms(){
+    showMessage(grid, 'Loading programs…');
+    try {
+      programs = await Db.getPrograms();
+      render(currentDept);
+    } catch (err) {
+      console.error(err);
+      showMessage(grid, 'Could not load programs. Please refresh the page.');
+    }
+  }
+
+  loadPrograms();
 </script>
 
 <script src="../assets/js/nav.js"></script>

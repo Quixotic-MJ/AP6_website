@@ -28,12 +28,17 @@
 </section>
 <div class="contact-body">
   <div class="contact-card">
-    <p>Questions about admissions, programs, or this project itself? Send a message &mdash; submitting opens your email app with everything filled in.</p>
+    <p>Questions about admissions, programs, or this project itself? Send a message &mdash; it goes straight to our staff inbox.</p>
     <form id="contactForm">
       <div class="field">
         <label for="cName">your name</label>
         <input type="text" id="cName" placeholder="Your name">
         <p class="error-text" id="cNameError">Please enter your name.</p>
+      </div>
+      <div class="field">
+        <label for="cEmail">your email</label>
+        <input type="text" id="cEmail" placeholder="you@example.com">
+        <p class="error-text" id="cEmailError">Please enter a valid email address.</p>
       </div>
       <div class="field">
         <label for="cSubject">subject</label>
@@ -45,45 +50,69 @@
         <textarea id="cMessage" placeholder="Write your message..."></textarea>
         <p class="error-text" id="cMessageError">Please write a message.</p>
       </div>
-      <button type="submit" class="send-btn">Send email &#9656;</button>
+      <button type="submit" class="send-btn">Send message &#9656;</button>
+      <p class="form-status" id="contactStatus" role="status"></p>
     </form>
   </div>
 </div>
 
 <footer>Mark Institute of Technology &mdash; a fictional college built for the JavaScript Basic Course project</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="../assets/js/supabase-config.js"></script>
+<script src="../assets/js/models.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/db.js"></script>
 <script>
-  // Placeholder inbox for this fictional school (replaced by Supabase in ticket S-09)
-  const CONTACT_EMAIL = 'info@markinstitute.edu';
-
-  // Each required field: its input and the error message shown when it's empty
+  // Each required field: its input, its error message, and a check
+  // function that returns true when the value is OK
   const contactFields = [
-    { input: document.getElementById('cName'), error: document.getElementById('cNameError') },
-    { input: document.getElementById('cSubject'), error: document.getElementById('cSubjectError') },
-    { input: document.getElementById('cMessage'), error: document.getElementById('cMessageError') }
+    { input: document.getElementById('cName'),    error: document.getElementById('cNameError'),    isValid: v => v !== '' },
+    { input: document.getElementById('cEmail'),   error: document.getElementById('cEmailError'),   isValid: v => v.includes('@') && v.includes('.') },
+    { input: document.getElementById('cSubject'), error: document.getElementById('cSubjectError'), isValid: v => v !== '' },
+    { input: document.getElementById('cMessage'), error: document.getElementById('cMessageError'), isValid: v => v !== '' }
   ];
 
-  // Shows or hides each field's error; returns true only if every field is filled in
+  const form = document.getElementById('contactForm');
+  const contactStatus = document.getElementById('contactStatus');
+  const submitBtn = form.querySelector('button[type="submit"]');
+
+  // Shows or hides each field's error; returns true only if every field is OK
   function validateContactForm(){
     let valid = true;
     contactFields.forEach(field => {
-      const isEmpty = field.input.value.trim() === '';
-      field.error.classList.toggle('show', isEmpty);
-      if (isEmpty) valid = false;
+      const ok = field.isValid(field.input.value.trim());
+      field.error.classList.toggle('show', !ok);
+      if (!ok) valid = false;
     });
     return valid;
   }
 
-  document.getElementById('contactForm').addEventListener('submit', function(e){
+  form.addEventListener('submit', async function(e){
     e.preventDefault();
     if (!validateContactForm()) return;
 
     const name = document.getElementById('cName').value.trim();
+    const email = document.getElementById('cEmail').value.trim();
     const subject = document.getElementById('cSubject').value.trim();
     const message = document.getElementById('cMessage').value.trim();
-    const body = 'From: ' + name + '\n\n' + message;
-    const mailto = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-    window.location.href = mailto;
+
+    showFormStatus(contactStatus, '');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Sending…';
+
+    try {
+      // Saved to the messages table; staff read it in the admin portal inbox
+      await Db.sendMessage(name, subject, message, email);
+      showFormStatus(contactStatus, `Thanks, ${name}! Your message was sent. We'll reply to ${email}.`, 'success');
+      form.reset();
+    } catch (err) {
+      console.error(err);
+      showFormStatus(contactStatus, 'Sorry, your message could not be sent. Please try again.', 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = 'Send message &#9656;';
+    }
   });
 </script>
 

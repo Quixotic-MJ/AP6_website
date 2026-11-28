@@ -27,11 +27,11 @@ Professor's topics: Arrays ✅ · Objects ✅ · Functions ✅ · Variables ✅ 
 - [x] Add a `// Factory pattern` comment that explains what it does
 
 ### T-02 · Singleton pattern
-- [ ] Create the Supabase client as a Singleton: `Db.getInstance()` always returns the same client (see S-05) — *do this in Phase 3*
+- [x] Create the Supabase client as a Singleton: `Db.getInstance()` always returns the same client (see S-05)
 - [x] Make `Auth` a clear Singleton with `getInstance()` as well
 - [x] Add a `// Singleton pattern` comment to each
 - [x] Check in the browser console: `Auth.getInstance() === Auth.getInstance()` → `true`
-- [ ] Check in the browser console: `Db.getInstance() === Db.getInstance()` → `true` — *Phase 3*
+- [x] Check in the browser console: `Db.getInstance() === Db.getInstance()` → `true`
 
 ### T-03 · Add Factory + Singleton to the learning pages
 - [x] `student/lessons.html`: add a **Factory functions** lesson section
@@ -79,88 +79,91 @@ Professor's topics: Arrays ✅ · Objects ✅ · Functions ✅ · Variables ✅ 
 ## Phase 3 — Supabase setup
 
 ### S-01 · Create the project
-- [ ] Create a free project at supabase.com (one teammate owns it and invites the others)
-- [ ] Copy the **Project URL** and **anon public key** from *Project Settings → API*
-- [ ] *Authentication → Providers → Email*: turn off "Confirm email" so demo accounts work right away
-- [ ] ⚠️ Never put the **service_role** key in the frontend or the repo. Only the anon key goes in the site.
+- [x] Create a free project at supabase.com (one teammate owns it and invites the others)
+- [x] Copy the **Project URL** and **anon public key** (now called the *publishable* key) from *Project Settings → API Keys*
+- [x] 👤 *Authentication → Sign In / Providers → Email*: turn off "Confirm email" so demo accounts work right away
+- [x] ⚠️ Never put the **service_role** key in the frontend or the repo. Only the anon (publishable) key goes in the site.
 
 ### S-02 · Create the tables
-- [ ] Save the SQL in `supabase/schema.sql` in the repo, and run it in the *SQL Editor*
+- [x] Save the SQL in `supabase/schema.sql` in the repo
+- [x] 👤 Run `supabase/schema.sql` in the *SQL Editor* (dashboard step)
 
 | Table | Columns |
 | :--- | :--- |
 | `profiles` | id (uuid → `auth.users`), full_name, role (`student` / `admin`), created_at |
-| `programs` | id, name, track, years, per_year_fee |
+| `programs` | id, name, dept, track, description, years, per_year_fee |
 | `faculty` | id, name, role, department, email |
 | `events` | id, title, event_date, category |
 | `announcements` | id, title, posted_on |
 | `applications` | id, name, email, program_id → programs, status (`pending` / `enrolled` / `waitlisted`), created_at |
 | `messages` | id, name, email, subject, body, created_at |
-| `groups` | id, name, program |
+| `groups` | id, name, program, members (kept up to date by a trigger) |
 | `group_members` | group_id → groups, user_id → profiles (primary key on both) |
 | `event_rsvps` | event_id → events, user_id → profiles (primary key on both) |
 | `quiz_attempts` | id, user_id → profiles, score, total, created_at |
 
-- [ ] Add a trigger that creates a `profiles` row (role `student`) whenever someone signs up
-- [ ] Add an `is_admin()` SQL function that checks `profiles.role` for the logged-in user
+- [x] Add a trigger that creates a `profiles` row (role `student`) whenever someone signs up
+- [x] Add an `is_admin()` SQL function that checks `profiles.role` for the logged-in user
 
 ### S-03 · Security rules (Row Level Security)
 The anon key is public, so these rules are the only thing protecting the data. **Turn on RLS for every table.**
 
-- [ ] `programs`, `faculty`, `events`, `announcements`, `groups`: everyone can read · only admins can add, edit, or delete
-- [ ] `applications`, `messages`: anyone can add (insert) · only admins can read or update
-- [ ] `event_rsvps`, `group_members`, `quiz_attempts`: logged-in users can read, add, and delete **only their own rows**
-- [ ] `profiles`: users can read their own profile · only admins can change roles
-- [ ] Test while logged out: adding an event fails, but submitting the contact form works
-- [ ] Test as a student: reading `applications` returns nothing
+- [x] `programs`, `faculty`, `events`, `announcements`, `groups`: everyone can read · only admins can add, edit, or delete
+- [x] `applications`, `messages`: anyone can add (insert) · only admins can read or update
+- [x] `event_rsvps`, `group_members`, `quiz_attempts`: logged-in users can read, add, and delete **only their own rows**
+- [x] `profiles`: users can read their own profile · only admins can change roles
+- [x] Test while logged out: adding an event fails, but submitting the contact form works (also: adding faculty, self-enrolling, and making yourself admin all fail; applications and messages can't be read back)
+- [ ] 👤 Test as a student: reading `applications` returns nothing — *needs the demo student account*
 
 ### S-04 · Starter data
-- [ ] `supabase/seed.sql`: add the events, faculty, programs, announcements, and groups that are hard-coded in the pages today
-- [ ] Create 1 demo student and 1 demo admin in *Authentication → Users*, then set the admin's `profiles.role` to `admin`
+- [x] `supabase/seed.sql`: add the events, faculty, programs, announcements, and groups that are hard-coded in the pages today
+- [x] 👤 Run `supabase/seed.sql` in the *SQL Editor* (dashboard step)
+- [ ] 👤 Create 1 demo student and 1 demo admin in *Authentication → Users*, then set the admin's `profiles.role` to `admin` (SQL at the bottom of `seed.sql`)
 - [ ] Write down the demo logins somewhere private for the video (not in the repo)
 
 ### S-05 · Supabase client (Singleton)
-- [ ] Add supabase-js from a CDN with a fixed version (e.g. `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.x.x`)
-- [ ] `assets/js/supabase-config.js`: project URL + anon key
-- [ ] `assets/js/db.js`: `Db.getInstance()` creates the client once and reuses it (this also counts for T-02)
-- [ ] Put all queries in `db.js` (e.g. `Db.getEvents()`, `Db.addEvent()`), and pass each row through the T-01 factories before returning it
+- [x] Add supabase-js from a CDN with a fixed version: `@supabase/supabase-js@2.119.0` (script tags listed at the top of `db.js`)
+- [x] `assets/js/supabase-config.js`: project URL + publishable key
+- [x] `assets/js/db.js`: `Db.getInstance()` creates the client once and reuses it (this also counts for T-02)
+- [x] Put all queries in `db.js` (e.g. `Db.getEvents()`, `Db.addEvent()`), and pass each row through the T-01 factories before returning it — read queries and form inserts done; admin and student queries get added in Phase 4
 
 ---
 
 ## Phase 4 — Connect the site to Supabase
 
 ### S-06 · Real login (replaces the fake login)
-- [ ] `auth.js`: log in with `signInWithPassword`, log out with `signOut`, check the session with `getSession`
-- [ ] Guards check `profiles.role`, so a student can't open the admin portal
-- [ ] Supabase login is **async**: update the guards and every page that calls them to use `await`
-- [ ] Show a clear message for a wrong email or password
-- [ ] Optional: a student sign-up page
-- [ ] Test: a wrong password fails · a student is redirected away from `admin-portal.html`
+- [x] `auth.js`: log in with `signInWithPassword`, log out with `signOut`, check the session with `getSession`
+- [x] Guards check `profiles.role`, so a student can't open the admin portal
+- [x] Supabase login is **async**: update the guards and every page that calls them to use `await` (protected pages stay hidden until the check passes)
+- [x] Show a clear message for a wrong email or password
+- [ ] Optional: a student sign-up page — *skipped for now; accounts are created in the Supabase dashboard*
+- [x] Test: a wrong password fails (shows "Wrong email or password.") · logged-out visitors are sent to the login page
+- [ ] 👤 Test with the demo accounts: a student is redirected away from `admin-portal.html`, and an admin away from the student portal
 
 ### S-07 · Load public content from the database
-- [ ] `home.html` (announcements), `events.html`, `faculty.html`, `programs.html`, and `admissions.html` (programs + tuition) load data with `Db.*`
-- [ ] Show a "Loading…" message while waiting, and an error message if the request fails
+- [x] `home.html` (announcements), `events.html`, `faculty.html`, `programs.html`, and `admissions.html` (programs + tuition) load data with `Db.*`
+- [x] Show a "Loading…" message while waiting, and an error message if the request fails
 
 ### S-08 · Admin portal saves to the database
-- [ ] Add and remove events → `events` table
-- [ ] Add and remove faculty → `faculty` table
-- [ ] Applications list → read from `applications`, and Enroll / Waitlist update `status`
-- [ ] Stats cards are calculated from the database data
-- [ ] Test: an event added by the admin shows up on `public/events.html` after a refresh
+- [x] Add and remove events → `events` table (the date field is now a date picker)
+- [x] Add and remove faculty → `faculty` table
+- [x] Applications list → read from `applications`, and Enroll / Waitlist update `status`
+- [x] Stats cards are calculated from the database data
+- [ ] 👤 Test with the demo admin: an event added by the admin shows up on `public/events.html` after a refresh
 
 ### S-09 · Forms save to the database (replaces `mailto:`)
-- [ ] Admissions form → insert into `applications`
-- [ ] Contact form → insert into `messages`
-- [ ] Show a success message and clear the form afterwards
+- [x] Admissions form → insert into `applications`
+- [x] Contact form → insert into `messages` (the form now also asks for an email to reply to)
+- [x] Show a success message and clear the form afterwards
 
 ### S-10 · Student activity is saved
-- [ ] "I'm going" on events → `event_rsvps`
-- [ ] "Join" on groups → `group_members` (member count = number of rows)
-- [ ] Quiz score → `quiz_attempts` · show the best score on the portal
-- [ ] Test: the choices are still there after logging out and back in
+- [x] "I'm going" on events → `event_rsvps` (click again to cancel)
+- [x] "Join" on groups → `group_members` (a database trigger keeps the member count up to date)
+- [x] Quiz score → `quiz_attempts` · show the best score on the portal
+- [ ] 👤 Test with the demo student: the choices are still there after logging out and back in
 
 ### S-11 · Admin inbox
-- [ ] New "Messages" view in the admin portal that lists rows from `messages`
+- [x] New "Messages" view in the admin portal that lists rows from `messages` (with Delete)
 
 ---
 

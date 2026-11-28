@@ -16,6 +16,9 @@
  *   const ev = createEvent("Career Fair", "Nov 18", "Academic");
  *   ev.isInCategory("Academic");   // true
  *
+ * Every factory also takes an optional `id`: the row's id when the object
+ * comes from the database (db.js), or null when it's made in the browser.
+ *
  * Usage on any page (load before the page script):
  *   <script src="../assets/js/models.js"></script>
  * ============================================================
@@ -23,8 +26,9 @@
 
 // ---- Events --------------------------------------------------
 // Used by: public/events.html, student/portal.html, admin/admin-portal.html
-function createEvent(title, date, cat = 'Academic') {
+function createEvent(title, date, cat = 'Academic', id = null) {
   return {
+    id: id,
     title: String(title).trim(),
     date: String(date).trim(),
     cat: cat,
@@ -45,8 +49,9 @@ function createEvent(title, date, cat = 'Academic') {
 // Used by: public/programs.html, public/admissions.html
 // Takes one options object because a program has many fields;
 // destructuring gives every field a default value.
-function createProgram({ name, dept = 'Computing', years = 4, perYear = 0, track = '', desc = '' }) {
+function createProgram({ id = null, name, dept = 'Computing', years = 4, perYear = 0, track = '', desc = '' }) {
   return {
+    id: id,
     name: name,
     dept: dept,
     years: years,
@@ -67,8 +72,9 @@ function createProgram({ name, dept = 'Computing', years = 4, perYear = 0, track
 
 // ---- Faculty members -----------------------------------------
 // Used by: public/faculty.html, admin/admin-portal.html
-function createFaculty(name, role, email = '', dept = 'Computing') {
+function createFaculty(name, role, email = '', dept = 'Computing', id = null) {
   return {
+    id: id,
     name: String(name).trim(),
     role: String(role).trim(),
     email: String(email).trim(),
@@ -86,8 +92,9 @@ function createFaculty(name, role, email = '', dept = 'Computing') {
 
 // ---- Admission applications ----------------------------------
 // Used by: admin/admin-portal.html
-function createApplication(name, email, program, status = 'pending') {
+function createApplication(name, email, program, status = 'pending', id = null) {
   return {
+    id: id,
     name: name,
     email: email,
     program: program,
@@ -107,8 +114,9 @@ function createApplication(name, email, program, status = 'pending') {
 
 // ---- Student groups ------------------------------------------
 // Used by: student/portal.html
-function createGroup(name, program, members = 0) {
+function createGroup(name, program, members = 0, id = null) {
   return {
+    id: id,
     name: name,
     program: program,
     members: members,

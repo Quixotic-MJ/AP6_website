@@ -76,21 +76,37 @@ college.motto();
   </div>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="../assets/js/supabase-config.js"></script>
+<script src="../assets/js/models.js"></script>
 <script src="../assets/js/utils.js"></script>
+<script src="../assets/js/db.js"></script>
 <script>
-  const announcements = [
-    { title: "Enrollment for AY 2026-2027 is now open", date: "Sep 1" },
-    { title: "Hackathon Weekend registration opens next week", date: "Sep 5" },
-    { title: "Library extends hours during finals week", date: "Sep 10" }
-  ];
-
+  // Announcements come from the database (Db.getAnnouncements)
   const list = document.getElementById('announceList');
-  announcements.forEach(item => {
-    const row = document.createElement('div');
-    row.className = 'announce-item';
-    row.innerHTML = `<span class="a-title">${escapeHtml(item.title)}</span><span class="a-date">${escapeHtml(item.date)}</span>`;
-    list.appendChild(row);
-  });
+
+  async function loadAnnouncements(){
+    showMessage(list, 'Loading announcements…');
+    try {
+      const announcements = await Db.getAnnouncements();
+      if (announcements.length === 0) {
+        showMessage(list, 'No announcements right now.');
+        return;
+      }
+      list.innerHTML = '';
+      announcements.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'announce-item';
+        row.innerHTML = `<span class="a-title">${escapeHtml(item.title)}</span><span class="a-date">${escapeHtml(item.date)}</span>`;
+        list.appendChild(row);
+      });
+    } catch (err) {
+      console.error(err);
+      showMessage(list, 'Could not load announcements. Please refresh the page.');
+    }
+  }
+
+  loadAnnouncements();
 </script>
 
 <script src="../assets/js/nav.js"></script>

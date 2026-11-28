@@ -5,7 +5,7 @@
  * SINGLETON PATTERN
  *
  * The whole site must share ONE auth object: one place that knows
- * the storage keys, who is logged in, and where to redirect.
+ * who is logged in and where to redirect them.
  * A singleton guarantees that:
  *   • the real object is kept in a private variable (`instance`)
  *     inside a closure, so no page can replace it;
@@ -14,25 +14,27 @@
  *
  *   Auth.getInstance() === Auth.getInstance();   // true
  *
- * Usage on any page:
- *   <script src="../assets/js/auth.js"></script>
+ * Login is real: Supabase Auth checks the email and password, and the
+ * user's role ('student' or 'admin') comes from the profiles table.
+ * Because it talks to Supabase, the functions below are ASYNC — use await.
+ *
+ * Needs, in this order: supabase-js, supabase-config.js, models.js, db.js, auth.js
+ *
+ * Protecting a page (put this in <head>; the page stays hidden until the
+ * check passes, and everyone else is redirected):
+ *   Auth.getInstance().protectPage('student');   // or 'admin'
+ *
+ * Then, in the page script:
  *   const auth = Auth.getInstance();
+ *   const session = await auth.protectPage('student');   // { id, email, name, role }
  *
- * Then call ONE of the guard functions at the top of your page script:
- *   auth.guardStudent()        — use on student portal pages
- *   auth.guardAdmin()          — use on admin portal pages
- *   auth.guardLogin('student') — use on the student login page
- *   auth.guardLogin('admin')   — use on the admin login page
+ * Login pages:
+ *   auth.guardLogin('student')              — skip the form if already logged in
+ *   await auth.loginAsStudent(email, pass)  — throws an Error with a friendly message
+ *   await auth.loginAsAdmin(email, pass)
  *
- * Login / Logout:
- *   auth.loginAsStudent(email)  — saves student session, clears admin, redirects
- *   auth.loginAsAdmin(email)    — saves admin session, clears student, redirects
- *   auth.logoutStudent()        — clears student session, redirects to student login
- *   auth.logoutAdmin()          — clears admin session, redirects to admin login
- *
- * Session data:
- *   auth.getStudent()  — returns the student session object or null
- *   auth.getAdmin()    — returns the admin session object or null
+ * Logout:
+ *   auth.logoutStudent() / auth.logoutAdmin()
  * ============================================================
  */
 
@@ -43,10 +45,6 @@ const Auth = (function () {
 
   // Builds the auth object. Called once, the first time getInstance() runs.
   function createInstance() {
-
-    // ---- LocalStorage keys (never duplicated anywhere else) ----
-    const STUDENT_KEY = 'markDemoStudent';
-    const ADMIN_KEY   = 'markDemoAdmin';
 
     // ---- Path helpers ----
     // Resolve a path relative to the current page's folder depth.
@@ -75,113 +73,184 @@ const Auth = (function () {
       return raw;
     }
 
-    // ---- Getters ----
-    function getStudent() {
-      try { return JSON.parse(localStorage.getItem(STUDENT_KEY)); } catch { return null; }
-    }
-    function getAdmin() {
-      try { return JSON.parse(localStorage.getItem(ADMIN_KEY)); } catch { return null; }
+    function redirect(target) {
+      window.location.href = resolvePath(target);
     }
 
-    // ---- Login actions ----
-    function loginAsStudent(email) {
-      // Always clear the OTHER role first → mutual exclusivity
-      localStorage.removeItem(ADMIN_KEY);
+    // ---- Session ----
+    // Loaded from Supabase once per page, then reused (same Promise).
+    let sessionPromise = null;
 
-      const name = email.split('@')[0];
-      localStorage.setItem(STUDENT_KEY, JSON.stringify({
-        name:       name,
-        email:      email.trim(),
-        role:       'student',
-        loggedInAt: new Date().toISOString()
-      }));
-      window.location.href = resolvePath('studentPortal');
+    async function loadSession() {
+      const user = await Db.getCurrentUser();
+      if (!user) return null;
+
+      const profile = await Db.getProfile(user.id);
+      if (!profile) return null;
+
+      return Object.freeze({
+        id:    user.id,
+        email: user.email,
+        name:  profile.full_name || user.email.split('@')[0],
+        role:  profile.role            // 'student' | 'admin'
+      });
     }
 
-    function loginAsAdmin(email) {
-      localStorage.removeItem(STUDENT_KEY);
-
-      const name = email.split('@')[0];
-      localStorage.setItem(ADMIN_KEY, JSON.stringify({
-        name:       name,
-        email:      email.trim(),
-        role:       'admin',
-        loggedInAt: new Date().toISOString()
-      }));
-      window.location.href = resolvePath('adminPortal');
+    // { id, email, name, role } for the logged-in user, or null
+    function getSession() {
+      if (sessionPromise === null) {
+        sessionPromise = loadSession();
+      }
+      return sessionPromise;
     }
 
-    // ---- Logout actions ----
+    async function getStudent() {
+      const s = await getSession();
+      return s && s.role === 'student' ? s : null;
+    }
+
+    async function getAdmin() {
+      const s = await getSession();
+      return s && s.role === 'admin' ? s : null;
+    }
+
+    // ---- Login ----
+
+    // Turns Supabase errors into a message a user understands
+    function loginErrorMessage(err) {
+      const text = String(err && err.message ? err.message : err);
+      if (text.includes('Invalid login credentials')) return 'Wrong email or password.';
+      if (text.includes('Email not confirmed'))       return 'This account has not been confirmed yet.';
+      if (text.includes('Failed to fetch'))           return 'Could not reach the server. Check your internet connection.';
+      return text;
+    }
+
+    async function login(email, password, role) {
+      try {
+        await Db.signIn(email.trim(), password);
+      } catch (err) {
+        throw new Error(loginErrorMessage(err));
+      }
+
+      sessionPromise = null;               // forget any old session
+      const session = await getSession();
+
+      // Right password, wrong door (e.g. a student on the admin login)
+      if (!session || session.role !== role) {
+        await Db.signOut();
+        sessionPromise = null;
+        throw new Error(role === 'admin'
+          ? 'This is not an admin account. Students log in on the student login page.'
+          : 'This is an admin account. Please use the admin login page.');
+      }
+
+      redirect(role === 'admin' ? 'adminPortal' : 'studentPortal');
+      return session;
+    }
+
+    function loginAsStudent(email, password) {
+      return login(email, password, 'student');
+    }
+
+    function loginAsAdmin(email, password) {
+      return login(email, password, 'admin');
+    }
+
+    // ---- Logout ----
+    async function logout(target) {
+      try {
+        await Db.signOut();
+      } finally {
+        sessionPromise = null;
+        redirect(target);
+      }
+    }
+
     function logoutStudent() {
-      localStorage.removeItem(STUDENT_KEY);
-      window.location.href = resolvePath('studentLogin');
+      return logout('studentLogin');
     }
 
     function logoutAdmin() {
-      localStorage.removeItem(ADMIN_KEY);
-      window.location.href = resolvePath('adminLogin');
+      return logout('adminLogin');
     }
 
     // ---- Page guards ----
-    // Call at the top of your page script. If the check fails the page
-    // immediately redirects — no further code on the page should run.
 
     /**
-     * Guard for STUDENT portal pages.
-     * • Has student session → returns the session (page loads normally).
-     * • No student session but has admin session → redirect to admin portal.
-     * • No session at all → redirect to student login.
+     * Guard for STUDENT pages.
+     * • Logged in as a student → returns the session.
+     * • Logged in as an admin  → redirect to the admin portal.
+     * • Not logged in          → redirect to the student login.
      */
-    function guardStudent() {
-      const s = getStudent();
-      if (s) return s;  // Authorised
-
-      // Wrong role or no session
-      if (getAdmin()) {
-        window.location.href = resolvePath('adminPortal');
-      } else {
-        window.location.href = resolvePath('studentLogin');
-      }
-      return null;  // Page should stop rendering
-    }
-
-    /**
-     * Guard for ADMIN portal pages.
-     * • Has admin session → returns the session.
-     * • No admin session but has student session → redirect to student portal.
-     * • No session at all → redirect to admin login.
-     */
-    function guardAdmin() {
-      const a = getAdmin();
-      if (a) return a;
-
-      if (getStudent()) {
-        window.location.href = resolvePath('studentPortal');
-      } else {
-        window.location.href = resolvePath('adminLogin');
-      }
+    async function guardStudent() {
+      const s = await getSession();
+      if (s && s.role === 'student') return s;
+      redirect(s ? 'adminPortal' : 'studentLogin');
       return null;
     }
 
     /**
-     * Guard for LOGIN pages.
-     * If the user is already logged in with the matching role, skip the
-     * login form and go straight to their portal.
-     *
+     * Guard for ADMIN pages.
+     * • Logged in as an admin  → returns the session.
+     * • Logged in as a student → redirect to the student portal.
+     * • Not logged in          → redirect to the admin login.
+     */
+    async function guardAdmin() {
+      const s = await getSession();
+      if (s && s.role === 'admin') return s;
+      redirect(s ? 'studentPortal' : 'adminLogin');
+      return null;
+    }
+
+    /**
+     * Guard for LOGIN pages: if already logged in with that role,
+     * skip the form and go straight to the portal.
      * @param {'student'|'admin'} role
      */
-    function guardLogin(role) {
-      if (role === 'student' && getStudent()) {
-        window.location.href = resolvePath('studentPortal');
+    async function guardLogin(role) {
+      try {
+        const s = await getSession();
+        if (s && s.role === role) {
+          redirect(role === 'admin' ? 'adminPortal' : 'studentPortal');
+        }
+      } catch (err) {
+        console.error(err);   // just show the login form
       }
-      if (role === 'admin' && getAdmin()) {
-        window.location.href = resolvePath('adminPortal');
+    }
+
+    /**
+     * Hides the whole page until the guard passes, so nobody sees a
+     * protected page "flash" before being redirected.
+     * Safe to call more than once on a page — the check only runs once.
+     * @param {'student'|'admin'} role
+     */
+    const protectedPages = {};
+
+    function protectPage(role) {
+      if (!protectedPages[role]) {
+        protectedPages[role] = runProtect(role);
+      }
+      return protectedPages[role];
+    }
+
+    async function runProtect(role) {
+      const root = document.documentElement;
+      root.style.visibility = 'hidden';
+      try {
+        const session = role === 'admin' ? await guardAdmin() : await guardStudent();
+        if (session) root.style.visibility = '';
+        return session;
+      } catch (err) {
+        console.error(err);
+        redirect(role === 'admin' ? 'adminLogin' : 'studentLogin');
+        return null;
       }
     }
 
     // ---- Public API of the single instance ----
     // Object.freeze stops any page from overwriting these methods.
     return Object.freeze({
+      getSession,
       getStudent,
       getAdmin,
       loginAsStudent,
@@ -191,6 +260,7 @@ const Auth = (function () {
       guardStudent,
       guardAdmin,
       guardLogin,
+      protectPage,
     });
   }
 
